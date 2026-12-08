@@ -71,10 +71,10 @@
 	<!-- Privacy-friendly analytics by Plausible -->
 	<!-- js/boot.js runs first: it takes the key of a private map link out of the
 	     address bar and tells the analytics below to send only the page's path. -->
-	<script src="js/boot.js?v=2026120364"></script>
+	<script src="js/boot.js?v=2026120365"></script>
 	<script async src="https://plausible.io/js/pa-QduxjHDqhSJD-xbl4uDZG.js"></script>
 
-	<link rel="stylesheet" href="css/style.css?v=2026120364" />
+	<link rel="stylesheet" href="css/style.css?v=2026120365" />
 	<style>
 		html, body {
 			background-color: #2D2C2C !important;
@@ -104,6 +104,7 @@
 			<symbol id="i-map" viewBox="0 0 24 24"><path d="M2.500 6.500v14l6-3 7 3 6-3v-14l-6 3-7-3-6 3zM8.500 3.500v14M15.500 6.500v14"/></symbol>
 			<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
 			<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
+			<symbol id="i-import" viewBox="0 0 24 24"><path d="M13 6h6.500v13.500H6V13M4 4l8.500 8.500M12.500 6v6.500H6"/></symbol>
 			<symbol id="i-open" viewBox="0 0 24 24"><path d="M11 6H4.500v13.500H18V13M11.500 12.500l8.500-8.500M13.500 4H20v6.500"/></symbol>
 			<symbol id="i-install" viewBox="0 0 24 24"><rect x="6.500" y="2.500" width="11" height="19" rx="2.500"/><path d="M12 7.500v7M9 12l3 3 3-3"/></symbol>
 			<symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
@@ -182,7 +183,7 @@
 							<!-- Shown when the browser offers to install the app (js/pwa.js) -->
 							<button class="btn" id="install-app-btn" style="height: 45px; width: 220px; flex: none; align-self: center; display: none;"><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg><span data-i18n>Install app</span></button>
 							<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px;">
-								<button class="btn" id="import-chat-btn" style="height: 45px; width: 220px; flex: none;"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n>Import chat</span></button>
+								<button class="btn" id="import-chat-btn" style="height: 45px; width: 220px; flex: none;"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n>Import chat</span></button>
 								<button class="btn" id="demo-chat-btn" style="height: 45px; width: 220px; flex: none;"><svg class="ico" aria-hidden="true"><use href="#i-open"/></svg><span data-i18n>Open demo chat</span></button>
 							</div>
 							<p id="install-ios-hint" style="text-align: center; font-size: 0.85rem; color: #4a4a4a; margin: 0; display: none;" data-i18n>📲 To install the app, tap Share and then “Add to Home Screen”.</p>
@@ -307,12 +308,12 @@
 
 			<section class="report-section share-notes">
 				<h2 class="report-section__title" data-i18n>🔒 End-to-end encrypted</h2>
-				<p data-i18n>When you generate the link, the map will be encrypted: only the people you share the map link with can view your map. Not even we can view your map and photos.</p>
+				<p data-i18n>Only the people you share the map link with can view your map. Not even we can view your map.</p>
 			</section>
 
 			<section class="report-section share-notes">
 				<h2 class="report-section__title" data-i18n>🔒🔒 Need even more privacy?</h2>
-				<p data-i18n>Download your WhatsApp Map, share it via WhatsApp, and ask the others to open the ZIP file with the WhatsApp Maps app.</p>
+				<p data-i18n>Download your map, share it via WhatsApp, and ask others to import it to view it.</p>
 				<div id="share-downloads" class="report-section__buttons">
 					<button type="button" class="report-toolbar__btn" data-format="zip" title="A ZIP file with the GeoJSON and the photos" data-i18n-attr="title"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n>Download ZIP</span></button>
 					<button type="button" class="report-toolbar__btn" data-format="geojson" title="The map data, without the photos" data-i18n-attr="title"><svg class="ico" aria-hidden="true"><use href="#i-download"/></svg><span data-i18n>Download GeoJSON</span></button>
@@ -419,15 +420,15 @@
 
 	<!-- The ?v= number makes browsers fetch all files of one release together.
 	     Change it (here and on the stylesheet link) whenever a file changes. -->
-	<script src="js/config.js?v=2026120364"></script>
-	<script src="js/i18n.js?v=2026120364"></script>
-	<script src="js/utils.js?v=2026120364"></script>
-	<script src="js/import_whatsapp.js?v=2026120364"></script>
-	<script src="js/map.js?v=2026120364"></script>
-	<script src="js/report.js?v=2026120364"></script>
-	<script src="js/share.js?v=2026120364"></script>
-	<script src="js/private.js?v=2026120364"></script>
-	<script src="js/pwa.js?v=2026120364"></script>
-	<script src="js/app.js?v=2026120364"></script>
+	<script src="js/config.js?v=2026120365"></script>
+	<script src="js/i18n.js?v=2026120365"></script>
+	<script src="js/utils.js?v=2026120365"></script>
+	<script src="js/import_whatsapp.js?v=2026120365"></script>
+	<script src="js/map.js?v=2026120365"></script>
+	<script src="js/report.js?v=2026120365"></script>
+	<script src="js/share.js?v=2026120365"></script>
+	<script src="js/private.js?v=2026120365"></script>
+	<script src="js/pwa.js?v=2026120365"></script>
+	<script src="js/app.js?v=2026120365"></script>
 </body>
 </html>
