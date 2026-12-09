@@ -207,6 +207,13 @@
 		exportHelp.querySelectorAll("[data-how]").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.how === choice)));
 		exportHelp.querySelectorAll("[data-how-panel]").forEach((panel) => (panel.style.display = panel.dataset.howPanel === choice ? "block" : "none"));
 	});
+	// Links with data-track="<event name>" ("Check the code", the two articles)
+	// count their clicks; data-article says which article it is
+	document.addEventListener("click", (e) => {
+		const link = e.target.closest("[data-track]");
+		if (!link) return;
+		track(link.dataset.track, link.dataset.article ? { article: link.dataset.article } : undefined);
+	});
 	// "Disclaimer" at the bottom of the report and "Share map" views: count when it is opened
 	document.querySelectorAll(".view-disclaimer").forEach((details) =>
 		details.addEventListener("toggle", () => {
