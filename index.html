@@ -71,10 +71,10 @@
 	<!-- Privacy-friendly analytics by Plausible -->
 	<!-- js/boot.js runs first: it takes the key of a private map link out of the
 	     address bar and tells the analytics below to send only the page's path. -->
-	<script src="js/boot.js?v=2026120367"></script>
+	<script src="js/boot.js?v=2026120908"></script>
 	<script async src="https://plausible.io/js/pa-QduxjHDqhSJD-xbl4uDZG.js"></script>
 
-	<link rel="stylesheet" href="css/style.css?v=2026120367" />
+	<link rel="stylesheet" href="css/style.css?v=2026120908" />
 	<style>
 		html, body {
 			background-color: #2D2C2C !important;
@@ -275,6 +275,11 @@
 				<span class="names-switch__text"><strong data-i18n>Anonymise group members’ names</strong><span class="names-switch__hint"></span></span>
 			</label>
 
+			<section class="report-section share-notes">
+				<h2 class="report-section__title" data-i18n>🔒 End-to-end encrypted</h2>
+				<p data-i18n>Only the people you share the map link with can view your map. Not even we can view your map.</p>
+			</section>
+
 			<section class="report-section">
 				<!-- Two steps: 1 makes the encrypted link, 2 (enabled once the link exists) sends it -->
 				<ol class="share-steps">
@@ -307,11 +312,6 @@
 			</section>
 
 			<section class="report-section share-notes">
-				<h2 class="report-section__title" data-i18n>🔒 End-to-end encrypted</h2>
-				<p data-i18n>Only the people you share the map link with can view your map. Not even we can view your map.</p>
-			</section>
-
-			<section class="report-section share-notes">
 				<h2 class="report-section__title" data-i18n>🔒🔒 Need even more privacy?</h2>
 				<p data-i18n>Download your map, share it via WhatsApp, and ask others to import it to view it.</p>
 				<div id="share-downloads" class="report-section__buttons">
@@ -326,6 +326,7 @@
 			<details class="view-disclaimer">
 				<summary><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n>Disclaimer</span></summary>
 				<p data-i18n>We have made every effort to develop an app that converts WhatsApp chats and photos into maps and reports with the highest possible accuracy. However, we cannot accept responsibility for any errors, omissions, or inconsistencies that may occur. Please always make your own judgement about the accuracy of the maps and reports and validate the information using other sources. While we take data privacy and security seriously, we cannot be held responsible for any misuse of data shared via the app. If you encounter any issues or have feedback, please reach out.</p>
+				<p data-i18n>We use Plausible, a privacy-friendly analytics service that sets no cookies, to count visits and how often each feature is used (for example, how many map links are generated). It never receives your maps, chats, photos, names or map links.</p>
 			</details>
 			<p class="view-trademark"><span data-i18n>WhatsApp™ is a trademark of Meta.</span><br><span data-i18n>WhatsApp Maps is an independent project.</span></p>
 		</div>
@@ -381,6 +382,7 @@
 			<details class="view-disclaimer">
 				<summary><svg class="ico" aria-hidden="true"><use href="#i-info"/></svg><span data-i18n>Disclaimer</span></summary>
 				<p data-i18n>We have made every effort to develop an app that converts WhatsApp chats and photos into maps and reports with the highest possible accuracy. However, we cannot accept responsibility for any errors, omissions, or inconsistencies that may occur. Please always make your own judgement about the accuracy of the maps and reports and validate the information using other sources. While we take data privacy and security seriously, we cannot be held responsible for any misuse of data shared via the app. If you encounter any issues or have feedback, please reach out.</p>
+				<p data-i18n>We use Plausible, a privacy-friendly analytics service that sets no cookies, to count visits and how often each feature is used (for example, how many map links are generated). It never receives your maps, chats, photos, names or map links.</p>
 			</details>
 			<p class="view-trademark"><span data-i18n>WhatsApp™ is a trademark of Meta.</span><br><span data-i18n>WhatsApp Maps is an independent project.</span></p>
 		</div>
@@ -420,15 +422,15 @@
 
 	<!-- The ?v= number makes browsers fetch all files of one release together.
 	     Change it (here and on the stylesheet link) whenever a file changes. -->
-	<script src="js/config.js?v=2026120367"></script>
-	<script src="js/i18n.js?v=2026120367"></script>
-	<script src="js/utils.js?v=2026120367"></script>
-	<script src="js/import_whatsapp.js?v=2026120367"></script>
-	<script src="js/map.js?v=2026120367"></script>
-	<script src="js/report.js?v=2026120367"></script>
-	<script src="js/share.js?v=2026120367"></script>
-	<script src="js/private.js?v=2026120367"></script>
-	<script src="js/pwa.js?v=2026120367"></script>
-	<script src="js/app.js?v=2026120367"></script>
+	<script src="js/config.js?v=2026120908"></script>
+	<script src="js/i18n.js?v=2026120908"></script>
+	<script src="js/utils.js?v=2026120908"></script>
+	<script src="js/import_whatsapp.js?v=2026120908"></script>
+	<script src="js/map.js?v=2026120908"></script>
+	<script src="js/report.js?v=2026120908"></script>
+	<script src="js/share.js?v=2026120908"></script>
+	<script src="js/private.js?v=2026120908"></script>
+	<script src="js/pwa.js?v=2026120908"></script>
+	<script src="js/app.js?v=2026120908"></script>
 </body>
 </html>

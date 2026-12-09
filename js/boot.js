@@ -37,3 +37,15 @@ window.plausible.init({
 		return payload;
 	},
 });
+
+// Counts an action ("Map link generated", "Map downloaded" …) in Plausible.
+// Privacy: `props` only ever holds fixed labels written in the code (a file
+// format, a network, a tutorial). Never anything that comes from a map or a
+// chat: no map id, link, name, place or number of points.
+window.track = function (name, props) {
+	try {
+		window.plausible(name, props ? { props: props } : undefined);
+	} catch (err) {
+		/* analytics must never break the app */
+	}
+};

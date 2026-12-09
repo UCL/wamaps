@@ -643,7 +643,9 @@
 
 	socialButtons.addEventListener("click", (e) => {
 		const network = e.target.closest("[data-network]")?.dataset.network;
-		if (network) showSocial(network, true);
+		if (!network || !socialData) return;
+		track("Carousel shared", { network });
+		showSocial(network, true);
 	});
 
 	// called by report.js

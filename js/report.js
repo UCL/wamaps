@@ -792,7 +792,9 @@
 
 	pdfBtn.addEventListener("click", async () => {
 		const pdf = await preparePdf();
-		if (pdf) savePdf(pdf.file);
+		if (!pdf) return;
+		savePdf(pdf.file);
+		track("Report PDF", { via: "download" });
 	});
 
 	// WhatsApp button. A web page cannot put a file into WhatsApp by itself: it
@@ -814,6 +816,7 @@
 			pdfStatus.textContent = t("The PDF is ready. Tap the WhatsApp button again to share it.");
 			return;
 		}
+		track("Report PDF", { via: "whatsapp" });
 		if (canSharePdf()) {
 			try {
 				await navigator.share({ files: [pdf.file] });

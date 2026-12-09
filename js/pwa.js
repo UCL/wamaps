@@ -92,6 +92,19 @@ function initPwa(loadFile) {
 	const installBtn = document.getElementById("install-app-btn");
 	const iosHint = document.getElementById("install-ios-hint");
 	let installPrompt = null;
+	// On a computer the button is only offered the first DESKTOP_INSTALL_LOADS
+	// times the website is opened (counted in localStorage); phones and tablets
+	// always get it.
+	const DESKTOP_LOADS_KEY = "wamaps-desktop-loads";
+	const DESKTOP_INSTALL_LOADS = 2;
+	let offerInstall = true;
+	if (!isMobileOrTablet() && !isStandalone) {
+		try {
+			const loads = (parseInt(localStorage.getItem(DESKTOP_LOADS_KEY), 10) || 0) + 1;
+			offerInstall = loads <= DESKTOP_INSTALL_LOADS;
+			if (offerInstall) localStorage.setItem(DESKTOP_LOADS_KEY, String(loads)); // no need to count further
+		} catch (err) {}
+	}
 	window.addEventListener("beforeinstallprompt", (e) => {
 		e.preventDefault(); // keep the browser's own mini-infobar away
 		installPrompt = e;
@@ -101,10 +114,11 @@ function initPwa(loadFile) {
 		} catch (err) {}
 		const note = document.getElementById("how-install-note");
 		if (note && !isStandalone) note.style.display = "";
-		installBtn.style.display = "";
+		if (offerInstall) installBtn.style.display = "";
 	});
 	installBtn.addEventListener("click", async () => {
 		if (!installPrompt) return;
+		track("Install clicked");
 		installPrompt.prompt();
 		await installPrompt.userChoice;
 		installPrompt = null;

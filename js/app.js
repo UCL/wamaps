@@ -95,6 +95,7 @@
 	const refreshBasemapTitle = () => (basemapBtn.title = t(`Switch to ${nextBasemap}`));
 	refreshBasemapTitle();
 	basemapBtn.addEventListener("click", () => {
+		track("Basemap switched", { basemap: nextBasemap.split(" ")[0] }); // "dark", "satellite" or "street": the one now shown
 		nextBasemap = toggleBasemap();
 		refreshBasemapTitle();
 	});
@@ -111,7 +112,11 @@
 		moreBtn.setAttribute("aria-expanded", String(visible));
 		moreBtn.classList.toggle("is-open", visible);
 	};
-	moreBtn.addEventListener("click", () => showMore(moreEl.style.display === "none"));
+	moreBtn.addEventListener("click", () => {
+		const open = moreEl.style.display === "none";
+		if (open) track("Help opened");
+		showMore(open);
+	});
 
 	const closeCreateModal = () => {
 		sharingModal.style.display = "none";
@@ -182,6 +187,7 @@
 			const open = helpEl.style.display === "none";
 			helps.forEach(([, otherHelp, otherEmoji]) => setHelp(otherHelp, otherEmoji, false));
 			setHelp(helpEl, emojiEl, open);
+			if (open && helpEl === shareHelp) track("Tutorial opened", { tutorial: "collect" });
 			// "How do I export…": after half a second, show the mobile animation unless one was chosen
 			clearTimeout(autoHowTimer);
 			if (open && helpEl === exportHelp) {
@@ -196,9 +202,17 @@
 	exportHelp.addEventListener("click", (e) => {
 		const choice = e.target.closest("[data-how]")?.dataset.how;
 		if (!choice) return;
+		const shown = exportHelp.querySelector('[data-how][aria-pressed="true"]')?.dataset.how;
+		if (choice !== shown) track("Tutorial opened", { tutorial: `export-${choice}` });
 		exportHelp.querySelectorAll("[data-how]").forEach((btn) => btn.setAttribute("aria-pressed", String(btn.dataset.how === choice)));
 		exportHelp.querySelectorAll("[data-how-panel]").forEach((panel) => (panel.style.display = panel.dataset.howPanel === choice ? "block" : "none"));
 	});
+	// "Disclaimer" at the bottom of the report and "Share map" views: count when it is opened
+	document.querySelectorAll(".view-disclaimer").forEach((details) =>
+		details.addEventListener("toggle", () => {
+			if (details.open) track("Disclaimer opened");
+		})
+	);
 	// close when clicking outside (useClickOutside)
 	document.addEventListener("mousedown", (e) => {
 		if (sharingModal.style.display !== "none" && !sharingModal.contains(e.target) && e.target !== createBtn && !createBtn.contains(e.target)) {
@@ -299,6 +313,7 @@
 			document.execCommand("copy");
 			box.remove();
 		}
+		track("Map link copied");
 		shareLinkCopy.classList.add("is-done");
 		shareLinkCopy.title = t("Copied");
 		clearTimeout(copyDoneTimer);
@@ -338,6 +353,7 @@
 				setShareStatus(t("Encrypting your map… {percent}%", { percent }), percent);
 			});
 			linkShare = { dataset, anonymised, url };
+			track("Map link generated");
 			setShareStatus(linkIsCurrent() ? t("Your link is ready.") : ""); // not when another map was imported meanwhile
 		} catch (err) {
 			console.error("Error sharing the map:", err);
@@ -356,6 +372,7 @@
 		if (!linkIsCurrent()) return;
 		const name = WAReport.nameOf(currentData, WAReport.pointsOf(currentData));
 		const text = `${PrivateShare.messageFor(name)}\n\n${linkShare.url}`;
+		track("Map link shared");
 		window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, "_blank", "noopener");
 	});
 	const closeShareView = () => (shareView.style.display = "none");
@@ -368,6 +385,7 @@
 		if (!format || !currentDataset) return;
 		try {
 			await handleDownloadMap(format);
+			track("Map downloaded", { format });
 			shareDownloadStatus.textContent = format === "zip" ? t("ZIP file downloaded. Attach it to a WhatsApp chat or group.") : t("{format} file downloaded.", { format: format === "csv" ? "CSV" : "GeoJSON" });
 		} catch (err) {
 			console.error("Error downloading data:", err);
@@ -425,7 +443,11 @@
 		if (reportView.style.display !== "none") openReport(shareData()); // report and carousel
 		if (shareView.style.display !== "none") openShareView(); // "Generate shareable link" is enabled again
 	}
-	namesSwitches.forEach((label) => label.querySelector("input").addEventListener("change", (e) => setNamesAnonymised(e.target.checked)));
+	namesSwitches.forEach((label) => label.querySelector("input").addEventListener("change", (e) => {
+			track("Anonymise names switched", { state: e.target.checked ? "on" : "off" });
+			setNamesAnonymised(e.target.checked);
+		})
+	);
 
 	const refreshCreateButton = () => {
 		const hasMap = Boolean(currentDataset);
@@ -454,6 +476,7 @@
 	});
 	reportBtn.addEventListener("click", () => {
 		closeShareModal();
+		if (currentDataset) track("Report opened");
 		if (currentDataset) openReport(shareData()); // also holds the photo zip; city names while "Anonymise group members' names" is on
 	});
 	dataBtn.addEventListener("click", () => {
@@ -464,7 +487,10 @@
 	/* ------------------------------------------------------------------
 	 * File picking (FilePicker in MainMenu.jsx) + conversion
 	 * ---------------------------------------------------------------- */
-	filePickerButton.addEventListener("click", () => fileInput.click());
+	filePickerButton.addEventListener("click", () => {
+		track("Import clicked");
+		fileInput.click();
+	});
 	fileInput.addEventListener("change", (event) => {
 		if (!event.target.files || event.target.files.length === 0) return;
 		const file = event.target.files[0];
@@ -548,6 +574,7 @@
 			mapTitleEl.textContent = "";
 			renderData({ data: result.data, imgZip: result.imgZip }, true);
 			refreshCreateButton();
+			track("Shared map opened");
 		} catch (err) {
 			if (!err.code) console.error("Error opening the shared map:", err);
 			const messages = {
@@ -597,6 +624,7 @@
 
 	// "Open demo chat": fetch the demo zip and run it through the normal import
 	demoChatBtn.addEventListener("click", async () => {
+		track("Demo opened");
 		closeCreateModal();
 		showLoadingMessage(true);
 		try {

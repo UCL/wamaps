@@ -2948,6 +2948,7 @@ body {
     box-sizing: border-box;
     margin: 0;
     padding: 0 1rem 2.5rem;
+    text-align: center;
     color: #8f8f8f;
     font-family: Ubuntu, Helvetica, Arial, sans-serif;
     font-size: 0.7rem;
@@ -3038,9 +3039,10 @@ body {
     overscroll-behavior: contain;
 }
 
-/* "Share map": less room between "End-to-end encrypted" and "Need even more privacy?" */
-#share-view .share-notes + .share-notes {
+/* "Share map": the two steps sit close under the "End-to-end encrypted" text */
+#share-view .share-notes + .report-section:not(.share-notes) {
     margin-top: 0;
+    padding-top: 0.2rem;
 }
 
 /* The disclaimer and the trademark line sit at the bottom of the report and
