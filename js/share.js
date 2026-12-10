@@ -16,6 +16,7 @@
 	const $ = (id) => document.getElementById(id);
 
 	const APP_URL = "app.whatsappmaps.org";
+	const SITE_URL = "whatsappmaps.org"; // on the closing slide's button
 	const MAX_SLIDES = 10; // the smallest carousel limit among the networks
 	const GREEN = "#25D365";
 	const INK = "#f3f6f4";
@@ -120,7 +121,8 @@
 
 	// A slide with the background, brand, slide counter and footer drawn.
 	// Returns the content area: x, w, y (top) and bottom.
-	function frame(W, H, index, total, paintBackground) {
+	// A plain slide (the closing one) has only the background.
+	function frame(W, H, index, total, paintBackground, plain = false) {
 		const canvas = document.createElement("canvas");
 		canvas.width = W;
 		canvas.height = H;
@@ -143,14 +145,16 @@
 		const x = 80;
 		const w = W - 160;
 
-		drawBrand(ctx, x, top);
-		setFont(ctx, 28, 400);
-		ctx.fillStyle = MUTED;
-		ctx.textAlign = "right";
-		ctx.fillText(`${index + 1} / ${total}`, x + w, top + 4);
-		ctx.textAlign = "center";
-		ctx.fillText(APP_URL, W / 2, bottom - 30);
-		ctx.textAlign = "left";
+		if (!plain) {
+			drawBrand(ctx, x, top);
+			setFont(ctx, 28, 400);
+			ctx.fillStyle = MUTED;
+			ctx.textAlign = "right";
+			ctx.fillText(`${index + 1} / ${total}`, x + w, top + 4);
+			ctx.textAlign = "center";
+			ctx.fillText(APP_URL, W / 2, bottom - 30);
+			ctx.textAlign = "left";
+		}
 
 		return { canvas, ctx, W, H, x, w, y: top + 84, bottom: bottom - 62 };
 	}
@@ -408,27 +412,63 @@
 		drawLines(ctx, lines, f.x, cy, 46);
 	}
 
-	function closingSlide(f) {
-		const { ctx, W } = f;
-		const mid = (f.y + f.bottom) / 2;
-		drawPin(ctx, W / 2, mid - 330, 70);
-		ctx.textAlign = "center";
-		const tagline = fitText(ctx, t("Private community maps"), f.w, { size: 84, min: 60, maxLines: 3 });
-		ctx.fillStyle = INK;
-		let y = drawLines(ctx, tagline.lines, W / 2, mid - 130, tagline.lineH) + 40;
+	// The app's logo (images/favicon.svg: a chat bubble with a map pin), in
+	// green outline, `size` px across and centred on cx, cy.
+	const LOGO_BUBBLE =
+		"M2063.68 2057.9 1642.89 1923.14C1163.24 2250.65 509.41 2126.58 182.516 1646.02-144.378 1165.46-20.5439 510.38 459.107 182.865 938.757-144.651 1592.59-20.5818 1919.48 459.981 2160.77 814.684 2163 1280.62 1925.14 1637.63Z";
+	const LOGO_PIN =
+		"M1890 1825.58C1809.48 1825.58 1745.06 1761.17 1745.06 1680.65 1745.06 1600.12 1809.48 1535.71 1890 1535.71 1970.52 1535.71 2034.94 1600.12 2034.94 1680.65 2034.94 1761.17 1970.52 1825.58 1890 1825.58ZM1890 1342.46C1778.88 1342.46 1674.2 1397.21 1611.4 1490.62 1548.59 1582.41 1535.71 1699.97 1575.97 1804.65L1728.96 2142.84 1861.01 2419.83C1865.84 2431.1 1877.12 2437.54 1890 2437.54 1902.88 2437.54 1914.16 2431.1 1918.99 2419.83L2051.04 2142.84 2204.03 1804.65C2244.29 1699.97 2231.41 1582.41 2168.6 1490.62 2105.8 1397.21 2001.12 1342.46 1890 1342.46Z";
 
-		setFont(ctx, 44, 700);
-		const pillW = ctx.measureText(APP_URL).width + 90;
+	function drawLogo(ctx, cx, cy, size) {
+		const bubble = new Path2D();
+		bubble.addPath(new Path2D(LOGO_BUBBLE), new DOMMatrix([0, 1, 1, 0, 837, 839]));
+		ctx.save();
+		ctx.translate(cx, cy);
+		ctx.scale(size / 2320, size / 2320);
+		ctx.translate(-1890, -1890);
+		ctx.strokeStyle = GREEN;
+		ctx.lineWidth = 200;
+		ctx.stroke(bubble);
 		ctx.fillStyle = GREEN;
-		roundRect(ctx, (W - pillW) / 2, y, pillW, 96, 48);
+		ctx.fill(new Path2D(LOGO_PIN), "evenodd");
+		ctx.restore();
+	}
+
+	// The last slide: the logo, the name, the tagline and the site's address
+	// on a green button, centred on a plain dark background.
+	const CLOSING_BG = "#2b2b2b";
+
+	function closingSlide(f) {
+		const { ctx, W, H } = f;
+		const LOGO = 300;
+		const BUTTON_H = 128;
+		const name = fitText(ctx, "WhatsApp Maps", f.w, { size: 136, min: 80, weight: 500, maxLines: 1 });
+		setFont(ctx, 54, 400);
+		const tagline = wrap(ctx, t("Private community maps") + ".", f.w);
+		const taglineH = tagline.length * 66;
+
+		ctx.textAlign = "center";
+		let y = (H - (LOGO + 44 + name.lineH + 28 + taglineH + 96 + BUTTON_H)) / 2;
+		drawLogo(ctx, W / 2, y + LOGO / 2, LOGO);
+		y += LOGO + 44;
+
+		setFont(ctx, name.size, 500);
+		ctx.fillStyle = GREEN;
+		y = drawLines(ctx, name.lines, W / 2, y, name.lineH) + 28;
+
+		setFont(ctx, 54, 400);
+		ctx.fillStyle = "#ffffff";
+		y = drawLines(ctx, tagline, W / 2, y, 66) + 96;
+
+		setFont(ctx, 56, 700);
+		const buttonW = ctx.measureText(SITE_URL).width + 140;
+		ctx.fillStyle = GREEN;
+		roundRect(ctx, (W - buttonW) / 2, y, buttonW, BUTTON_H, BUTTON_H / 2);
 		ctx.fill();
 		ctx.fillStyle = "#14201b";
-		ctx.fillText(APP_URL, W / 2, y + 26);
-		y += 140;
-
-		setFont(ctx, 30, 400);
-		ctx.fillStyle = MUTED;
-		drawLines(ctx, wrap(ctx, t("Free and open-source. Your chat is processed in your browser."), f.w), W / 2, y, 42);
+		ctx.textBaseline = "middle";
+		ctx.fillText(SITE_URL, W / 2, y + BUTTON_H / 2 + 3);
+		ctx.textBaseline = "top";
 		ctx.textAlign = "left";
 	}
 
@@ -457,10 +497,14 @@
 			painters.push(painter);
 		}
 		painters.push(closingSlide);
+		backgrounds.set(closingSlide, (ctx) => {
+			ctx.fillStyle = CLOSING_BG;
+			ctx.fillRect(0, 0, W, H);
+		});
 
 		const canvases = [];
 		for (let i = 0; i < painters.length; i++) {
-			const f = frame(W, H, i, painters.length, backgrounds.get(painters[i]));
+			const f = frame(W, H, i, painters.length, backgrounds.get(painters[i]), painters[i] === closingSlide);
 			await painters[i](f);
 			canvases.push(f.canvas);
 			onProgress(0.4 + (0.6 * (i + 1)) / painters.length);
