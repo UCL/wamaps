@@ -98,25 +98,13 @@
 		return y + lines.length * lineH;
 	}
 
-	function drawPin(ctx, cx, cy, r) {
-		ctx.fillStyle = GREEN;
-		ctx.beginPath();
-		ctx.arc(cx, cy, r, Math.PI * 0.85, Math.PI * 0.15);
-		ctx.lineTo(cx, cy + r * 2.1);
-		ctx.closePath();
-		ctx.fill();
-		ctx.fillStyle = "#14201b";
-		ctx.beginPath();
-		ctx.arc(cx, cy, r * 0.4, 0, Math.PI * 2);
-		ctx.fill();
-	}
-
 	function drawBrand(ctx, x, y, size = 34) {
-		drawPin(ctx, x + size * 0.4, y + size * 0.42, size * 0.4);
+		const logo = size * 1.4;
+		drawLogo(ctx, x + logo / 2, y + size * 0.48, logo);
 		setFont(ctx, size, 700);
 		ctx.fillStyle = GREEN;
 		ctx.textAlign = "left";
-		ctx.fillText("WhatsApp Maps", x + size * 1.05, y);
+		ctx.fillText("WhatsApp Maps", x + logo + size * 0.3, y);
 	}
 
 	// A slide with the background, brand, slide counter and footer drawn.
