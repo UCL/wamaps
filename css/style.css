@@ -4310,7 +4310,7 @@ body {
 }
 
 #loader {
-    background-color: var(--pale-green);
+    background-color: #ffffff; /* the splash screen is white */
 }
 
 #map #support-btn {
