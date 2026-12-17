@@ -10,7 +10,7 @@
 //
 // Bump VERSION to throw away the old caches.
 
-const VERSION = "v7";
+const VERSION = "v8";
 const APP_CACHE = `wamaps-app-${VERSION}`;
 const CDN_CACHE = `wamaps-cdn-${VERSION}`;
 const TILE_CACHE = `wamaps-tiles-${VERSION}`;
@@ -34,6 +34,7 @@ const APP_FILES = [
 	"./js/pwa.js",
 	"./js/app.js",
 	"./images/favicon.png",
+	"./images/logo.png",
 	"./images/apple-touch-icon.png",
 	"./images/WAMapsMarker.png",
 	"./images/checkingPw.gif",
