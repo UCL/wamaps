@@ -3475,3 +3475,829 @@ body {
         bottom: 1.75rem;
     }
 }
+
+
+/* ===== Photos of the map, as chat messages (js/photos.js) =====
+   Wide screen: a panel on the left, the photos one under another like a chat.
+   Phone (further down): a sheet at the bottom with a row of photos to swipe. */
+.photo-panel[hidden],
+.photo-panel-open[hidden] {
+    display: none !important;
+}
+
+.photo-panel {
+    position: absolute;
+    top: 3.4rem;
+    bottom: 2.4rem; /* the map's scale stays visible under it */
+    left: 0.8rem;
+    z-index: 950; /* above the map and its popups, under the buttons and the Create modal */
+    width: 340px;
+    max-width: calc(100vw - 1.6rem);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: 16px;
+    background-color: #e1f3e4; /* the wallpaper of the chat: a light green */
+    color: #111b21;
+    box-shadow: 0 4px 18px rgba(0, 0, 0, 0.35);
+    font-family: Ubuntu, Helvetica, Arial, sans-serif;
+    transition: transform 0.28s ease, visibility 0.28s;
+}
+
+.photo-panel.is-collapsed {
+    transform: translateX(calc(-100% - 1rem));
+    visibility: hidden;
+}
+
+.photo-panel__head {
+    flex: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 0.6rem 0.7rem 1rem;
+    background-color: #ffffff;
+    box-shadow: 0 1px 3px rgba(11, 20, 26, 0.12);
+    z-index: 1;
+}
+
+.photo-panel__handle {
+    display: none;
+}
+
+.photo-panel__titles {
+    flex: 1;
+    min-width: 0;
+}
+
+.photo-panel__title {
+    margin: 0;
+    font-size: 1.15rem;
+    font-weight: 500;
+    line-height: 1.25;
+    color: #111b21;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.photo-panel__count {
+    font-size: 0.8rem;
+    color: #667781;
+}
+
+.photo-panel__toggle {
+    flex: none;
+    width: 2.25rem;
+    height: 2.25rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border: none;
+    border-radius: 50%;
+    background-color: transparent;
+    color: #54656f;
+    cursor: pointer;
+}
+
+.photo-panel__toggle:hover {
+    background-color: #f0f2f5;
+}
+
+.photo-panel__toggle .ico {
+    width: 1.25rem;
+    height: 1.25rem;
+    transition: transform 0.28s ease;
+}
+
+.photo-panel__list {
+    flex: 1;
+    min-height: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.6rem;
+    padding: 0.8rem 0.9rem 1rem 1.2rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 20, 26, 0.25) transparent;
+}
+
+/* the day, between the messages of two days */
+.photo-day {
+    align-self: center;
+    padding: 0.3rem 0.75rem;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.92);
+    box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+    color: #54656f;
+    font-size: 0.75rem;
+}
+
+/* One message: sender, photo, caption, time */
+.photo-msg {
+    position: relative;
+    flex: none;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    margin: 0;
+    padding: 4px;
+    border: none;
+    border-radius: 0 10px 10px 10px;
+    background-color: #ffffff;
+    box-shadow: 0 1px 0.5px rgba(11, 20, 26, 0.13);
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+/* the tail of the bubble */
+.photo-msg::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: -8px;
+    border-top: 10px solid #ffffff;
+    border-left: 8px solid transparent;
+}
+
+.photo-msg:hover {
+    box-shadow: 0 2px 8px rgba(11, 20, 26, 0.28);
+}
+
+.photo-msg:focus-visible {
+    outline: 3px solid var(--wa-green);
+    outline-offset: 1px;
+}
+
+/* the message of the point that is open on the map: a light green bubble */
+.photo-msg.is-active {
+    background-color: #c5f4bb;
+}
+
+.photo-msg.is-active::before {
+    border-top-color: #c5f4bb;
+}
+
+.photo-msg__name {
+    padding: 2px 6px 4px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.photo-msg__media {
+    position: relative;
+    display: block;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: 7px;
+    background: linear-gradient(100deg, #cfe0d2 30%, #e0eee2 50%, #cfe0d2 70%) 0 0 / 300% 100%;
+    animation: photo-msg-loading 1.4s linear infinite;
+}
+
+.photo-msg__media:has(img[data-state="done"]),
+.photo-msg__media.is-missing {
+    animation: none;
+}
+
+@keyframes photo-msg-loading {
+    from { background-position: 100% 0; }
+    to { background-position: 0 0; }
+}
+
+.photo-msg__media img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0.25s ease;
+    -webkit-user-drag: none;
+}
+
+.photo-msg__media img[data-state="done"] {
+    opacity: 1;
+}
+
+/* more photos at the same point */
+.photo-msg__more {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background-color: rgba(11, 20, 26, 0.65);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.photo-msg__caption {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 6;
+    overflow: hidden;
+    padding: 5px 6px 0;
+    font-size: 0.9rem;
+    line-height: 1.35;
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+}
+
+.photo-msg__time {
+    align-self: flex-end;
+    padding: 1px 6px 1px;
+    color: #667781;
+    font-size: 0.69rem;
+    line-height: 1.4;
+    white-space: nowrap;
+}
+
+/* the day is in the row of a phone only: the column has it between the messages */
+.photo-msg__day {
+    display: none;
+    margin-right: 0.35em;
+}
+
+/* a photo without a text: the time is written on the photo */
+.photo-msg--bare .photo-msg__media::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0 0;
+    height: 28px;
+    background: linear-gradient(transparent, rgba(11, 20, 26, 0.5));
+}
+
+.photo-msg--bare .photo-msg__time {
+    position: absolute;
+    right: 6px;
+    bottom: 6px;
+    color: #ffffff;
+}
+
+/* Wide screen: the button that brings the hidden panel back */
+.photo-panel-open {
+    position: absolute;
+    top: 3.4rem;
+    left: 0.8rem;
+    z-index: 950;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    height: 2.5rem;
+    padding: 0 0.9rem;
+    border: none;
+    border-radius: 1.25rem;
+    background-color: #ffffff;
+    color: #111b21;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+    font: 500 0.9rem Ubuntu, Helvetica, Arial, sans-serif;
+    cursor: pointer;
+}
+
+.photo-panel-open:hover {
+    background-color: #f0f2f5;
+}
+
+.photo-panel-open .ico {
+    width: 1.2rem;
+    height: 1.2rem;
+    color: #1fa855;
+}
+
+.photo-panel-open__count {
+    color: #667781;
+    font-weight: 400;
+}
+
+/* The marker of the point last opened is drawn larger */
+.whatsapp-marker-icon img,
+.whatsapp-marker-icon .map-pin-marker {
+    transition: transform 0.2s ease, filter 0.2s ease;
+    transform-origin: 50% 100%;
+}
+
+.whatsapp-marker-icon.is-active img,
+.whatsapp-marker-icon.is-active .map-pin-marker {
+    transform: scale(1.7);
+    filter: drop-shadow(0 0 4px #c5f4bb) drop-shadow(0 0 10px #c5f4bb) drop-shadow(0 0 18px rgba(197, 244, 187, 0.85)); /* the light green of the selected message */
+}
+
+/* ----- Phone: a sheet at the bottom, the photos in a row ----- */
+@media screen and (max-width: 768px) {
+    .photo-panel {
+        top: auto;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        width: auto;
+        max-width: none;
+        border-radius: 20px 20px 0 0;
+        box-shadow: 0 -2px 14px rgba(0, 0, 0, 0.35);
+    }
+
+    /* folded: the handle and the title stay (52px, PEEK in js/photos.js) */
+    .photo-panel.is-collapsed {
+        transform: translateY(calc(100% - 52px));
+        visibility: visible;
+    }
+
+    .photo-panel__head {
+        position: relative;
+        height: 52px;
+        box-sizing: border-box;
+        padding: 14px 0.5rem 0 1.1rem;
+        box-shadow: none;
+        cursor: pointer;
+        touch-action: none; /* swiped up / down */
+        user-select: none;
+    }
+
+    .photo-panel__handle {
+        display: block;
+        position: absolute;
+        top: 7px;
+        left: 50%;
+        width: 36px;
+        height: 4px;
+        margin-left: -18px;
+        border-radius: 2px;
+        background-color: #c4c9cc;
+    }
+
+    .photo-panel__titles {
+        display: flex;
+        align-items: baseline;
+        gap: 0.6rem;
+    }
+
+    .photo-panel__title {
+        font-size: 1.25rem;
+    }
+
+    .photo-panel__count {
+        flex: none;
+    }
+
+    /* the arrow points down (fold), up when folded */
+    .photo-panel__toggle .ico {
+        transform: rotate(-90deg);
+    }
+
+    .photo-panel.is-collapsed .photo-panel__toggle .ico {
+        transform: rotate(90deg);
+    }
+
+    .photo-panel__list {
+        flex: none;
+        flex-direction: row;
+        align-items: stretch;
+        gap: 0.9rem;
+        padding: 0.7rem 1rem calc(0.8rem + env(safe-area-inset-bottom, 0px)) 1.2rem;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scroll-snap-type: x proximity;
+        scroll-padding-left: 1.2rem;
+        scrollbar-width: none;
+    }
+
+    .photo-panel__list::-webkit-scrollbar {
+        display: none;
+    }
+
+    .photo-day {
+        display: none;
+    }
+
+    .photo-msg {
+        width: min(66vw, 250px);
+        scroll-snap-align: start;
+    }
+
+    .photo-msg__media {
+        aspect-ratio: auto;
+        height: 132px;
+    }
+
+    .photo-msg__caption {
+        -webkit-line-clamp: 2;
+        flex: 1;
+    }
+
+    .photo-msg__day {
+        display: inline;
+    }
+
+    .photo-panel-open {
+        display: none !important;
+    }
+
+    /* The bottom buttons and the map's scale sit above the sheet
+       (--photos-h: the height of the sheet on screen, set by js/photos.js) */
+    #map-actions-container .map-actions__buttons,
+    #map #support-btn,
+    #map .leaflet-bottom {
+        transition: bottom 0.28s ease;
+    }
+
+    #map.photos-on #map-actions-container .map-actions__buttons.has-map,
+    #map.photos-on:has(.map-actions__buttons.has-map) #support-btn {
+        bottom: calc(var(--photos-h, 0px) + 0.7rem);
+    }
+
+    #map.photos-on .leaflet-bottom.leaflet-left {
+        bottom: calc(var(--photos-h, 0px) - 2px);
+    }
+
+    #map.photos-on .leaflet-bottom.leaflet-right {
+        bottom: calc(var(--photos-h, 0px) - 8px);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .photo-panel,
+    .photo-panel__toggle .ico,
+    .photo-msg__media {
+        transition: none;
+        animation: none;
+    }
+}
+
+
+/* ===== The popup of a point is a WhatsApp message (buildPopup in js/map.js) =====
+   A white bubble: the sender, the photo, the text, the time; under a line,
+   where the point is. The popup's tip is the tail of the bubble. */
+.wa-popup .leaflet-popup-content-wrapper {
+    padding: 0;
+    border-radius: 10px;
+    background-color: #ffffff !important;
+    color: #111b21 !important;
+    box-shadow: 0 2px 12px rgba(11, 20, 26, 0.4);
+    font-family: Ubuntu, Helvetica, Arial, sans-serif;
+}
+
+/* no arrow under the bubble */
+.wa-popup .leaflet-popup-tip-container {
+    display: none;
+}
+
+.wa-popup .leaflet-popup-content {
+    margin: 4px;
+    max-height: min(460px, 62vh); /* a photo, two lines of text and the details fit without scrolling */
+    line-height: 1.35;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(11, 20, 26, 0.25) transparent;
+}
+
+.wa-popup .leaflet-popup-content::-webkit-scrollbar {
+    width: 6px;
+}
+
+.wa-popup .leaflet-popup-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.wa-popup .leaflet-popup-content::-webkit-scrollbar-thumb {
+    border: none;
+    border-radius: 3px;
+    background: rgba(11, 20, 26, 0.25);
+}
+
+/* the cross sits on the sender's line */
+.wa-popup a.leaflet-popup-close-button {
+    top: 2px;
+    right: 2px;
+    color: #8696a0;
+}
+
+.wa-msg__name {
+    padding: 3px 26px 4px 6px;
+    font-size: 0.82rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wa-msg .feature-images {
+    display: block;
+    margin: 0 0 2px;
+    overflow: hidden;
+    border-radius: 7px;
+    background-color: #e9edef;
+    line-height: 0;
+}
+
+.wa-msg .feature-images:empty {
+    display: none;
+}
+
+.wa-msg .feature-images img {
+    width: 100%;
+    max-width: none;
+    max-height: 250px;
+    object-fit: cover;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+/* several photos: the round arrow on the photo shows the next one */
+.wa-msg .feature-images .next-image {
+    position: absolute;
+    top: 50%;
+    right: 6px;
+    width: 1.9rem;
+    height: 1.9rem;
+    margin-top: -0.95rem;
+    background-color: rgba(11, 20, 26, 0.6);
+    cursor: pointer;
+}
+
+.wa-msg .feature-images::after {
+    bottom: 6px;
+}
+
+.wa-msg .popup-observation-container {
+    margin: 0;
+    padding: 4px 4px 0 6px;
+    font-size: 0.9rem;
+}
+
+.wa-msg .popup-observation-text {
+    overflow-wrap: anywhere;
+}
+
+.wa-msg .popup-observation-text p {
+    margin: 0;
+    min-height: 0.4em; /* an empty line of the message */
+}
+
+.wa-msg .popup-edit-btn {
+    margin: 0 0 0 4px;
+    padding: 4px;
+    border-radius: 50%;
+    line-height: 0;
+}
+
+.wa-msg .popup-edit-btn:hover {
+    background-color: #f0f2f5;
+}
+
+.wa-msg .popup-edit-btn svg {
+    width: 14px;
+    height: 14px;
+    color: #8696a0 !important;
+}
+
+.wa-msg .popup-edit-textarea {
+    width: 100%;
+    height: 4.5em;
+    min-height: 0;
+    max-height: none;
+    margin: 0;
+    padding: 6px 8px;
+    border: 1px solid #d1d7db;
+    border-radius: 8px;
+    font-size: 0.9rem;
+}
+
+.wa-msg .popup-edit-actions {
+    justify-content: flex-end;
+}
+
+.wa-msg .popup-save-btn,
+.wa-msg .popup-cancel-btn {
+    padding: 4px 10px;
+    border-radius: 14px;
+    font-size: 0.8rem;
+}
+
+.wa-msg .popup-save-btn {
+    background-color: #1fa855;
+}
+
+.wa-msg .popup-cancel-btn {
+    background-color: #f0f2f5;
+    color: #54656f;
+}
+
+.wa-msg__time {
+    padding: 1px 6px 2px;
+    color: #667781;
+    font-size: 0.69rem;
+    text-align: right;
+}
+
+/* where the point is, and "Delete" */
+.wa-msg .map-popup-footer {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 3px;
+    padding: 6px 6px 4px;
+    border-top: 1px solid #e9edef;
+    color: #667781;
+    font-size: 0.72rem;
+    line-height: 1.45;
+}
+
+.wa-msg__place strong {
+    font-weight: 600;
+    color: #54656f;
+}
+
+.wa-msg .popup-bottom-delete-container {
+    flex: none;
+    margin: 0;
+}
+
+.wa-msg .popup-bottom-delete-btn {
+    padding: 4px 9px;
+    border-radius: 14px;
+    background-color: transparent;
+    color: #d4423b;
+    font-size: 0.75rem;
+    font-weight: 600;
+}
+
+.wa-msg .popup-bottom-delete-btn:hover {
+    background-color: #fdecea;
+}
+
+/* a map pin: the bubble stays white, the note at its top is yellow */
+.wa-popup.map-pin-popup .leaflet-popup-content-wrapper,
+.wa-popup.map-pin-popup .leaflet-popup-tip {
+    background-color: #ffffff !important;
+}
+
+.wa-msg .map-pin-notice {
+    margin: 0 0 3px;
+    padding: 6px 26px 6px 8px;
+    border: none;
+    border-radius: 7px;
+    background-color: #ffe97a;
+    color: #3b3000;
+}
+
+
+/* The popup is of the selected point: light green, like its message in the chat */
+.wa-popup .leaflet-popup-content-wrapper,
+.wa-popup.map-pin-popup .leaflet-popup-content-wrapper {
+    background-color: #c5f4bb !important;
+}
+
+.wa-msg .feature-images {
+    background-color: #b3e3a9;
+}
+
+.wa-msg .map-popup-footer {
+    border-top-color: rgba(11, 20, 26, 0.14);
+    color: #4f6258;
+}
+
+.wa-msg__time {
+    color: #4f6258;
+}
+
+.wa-msg__place strong {
+    color: #3c4f45;
+}
+
+.wa-popup a.leaflet-popup-close-button,
+.wa-msg .popup-edit-btn svg {
+    color: #5f7368 !important;
+}
+
+.wa-msg .popup-edit-btn:hover,
+.wa-msg .popup-bottom-delete-btn:hover {
+    background-color: rgba(11, 20, 26, 0.08);
+}
+
+.wa-msg .popup-cancel-btn {
+    background-color: rgba(255, 255, 255, 0.7);
+}
+
+/* ===== "Delete this map point?" (confirmDelete in js/map.js) ===== */
+.confirm-box {
+    max-width: 320px;
+    gap: 0.5rem;
+    padding: 1.3rem 1.3rem 0.8rem;
+    background-color: #ffffff;
+    color: #111b21;
+    text-align: left;
+}
+
+.confirm-box p:not(.key-modal__title) {
+    color: #54656f;
+}
+
+.confirm-box__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+}
+
+.confirm-box__btn {
+    min-height: 2.4rem;
+    padding: 0 1rem;
+    border: none;
+    border-radius: 1.2rem;
+    background-color: transparent;
+    color: #1fa855;
+    font: 600 0.92rem Ubuntu, Helvetica, Arial, sans-serif;
+    cursor: pointer;
+}
+
+.confirm-box__btn:hover {
+    background-color: #f0f2f5;
+}
+
+.confirm-box__btn--danger {
+    background-color: #d4423b;
+    color: #ffffff;
+}
+
+.confirm-box__btn--danger:hover {
+    background-color: #b9352f;
+}
+
+.confirm-box__btn:focus-visible {
+    outline: 3px solid #9be7b6;
+    outline-offset: 1px;
+}
+
+
+/* ===== "My location" button, between the basemap and the language buttons ===== */
+#map #gps-toggle {
+    right: 0.8rem;
+    top: 3.3rem;
+    z-index: 1000;
+    width: 2rem;
+    height: 2rem;
+    padding: 0.35rem;
+    border: none;
+    border-radius: 0.5rem;
+    background-color: #b9f0c8;
+    color: #3a3a3a;
+    cursor: pointer;
+}
+
+#map #gps-toggle:active {
+    background-color: rgb(184, 184, 185);
+}
+
+#map #gps-toggle .ico {
+    width: 100%;
+    height: 100%;
+}
+
+/* while on, a dot shows in the middle of the icon; the button keeps its colours */
+#i-gps .gps-dot {
+    fill: var(--gps-dot, none);
+    stroke: none;
+}
+
+#map #gps-toggle.is-on .ico {
+    --gps-dot: currentColor;
+}
+
+/* the language button and its menu move down one place */
+#map #lang-toggle {
+    top: 5.8rem;
+}
+
+.lang-menu {
+    top: 5.8rem;
+}
+
+/* a short message at the top of the map */
+.map-toast {
+    position: absolute;
+    top: 1rem;
+    left: 50%;
+    z-index: 1003;
+    max-width: calc(100vw - 7rem);
+    transform: translateX(-50%);
+    padding: 0.65rem 1rem;
+    border-radius: 0.8rem;
+    background-color: #2d2c2c;
+    color: #ffffff;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+    font: 500 0.88rem/1.35 Ubuntu, Helvetica, Arial, sans-serif;
+    text-align: center;
+}
+
+.map-toast[hidden] {
+    display: none;
+}

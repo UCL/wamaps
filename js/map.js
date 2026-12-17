@@ -97,17 +97,21 @@ const BASEMAPS = [
 	{ style: "streets-v12", label: "street map" },
 ];
 
+// The deepest zoom the basemaps have tiles for. The map stops there too: one
+// step further there is nothing to draw, and the map went blank.
+const MAX_TILE_ZOOM = 19;
+
 function makeTileLayer(index) {
 	if (MAPBOX_TOKEN) {
 		const style = BASEMAPS[index].style;
 		return L.tileLayer(
 			`https://api.mapbox.com/styles/v1/mapbox/${style}/tiles/{z}/{x}/{y}?access_token=${MAPBOX_TOKEN}`,
-			{ minZoom: 2, maxZoom: 19, attribution: "Mapbox | OSM contributors", crossOrigin: true }
+			{ minZoom: 2, maxZoom: MAX_TILE_ZOOM, attribution: "Mapbox | OSM contributors", crossOrigin: true }
 		);
 	}
 	return L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
 		minZoom: 2,
-		maxZoom: 19,
+		maxZoom: MAX_TILE_ZOOM,
 		attribution: "&copy; OpenStreetMap contributors",
 		crossOrigin: true, // lets the report draw the same tiles onto a canvas
 	});
@@ -124,7 +128,7 @@ const map = L.map("leaflet-map", {
 	center: [0, 0],
 	zoom: zoomOnload,
 	minZoom: 2,
-	maxZoom: 21,
+	maxZoom: MAX_TILE_ZOOM, // not past the last zoom that has tiles
 	zoomControl: false,
 	attributionControl: false,
 	maxBounds: L.latLngBounds(southWest, northEast),
@@ -206,6 +210,8 @@ let errorPopup = null;
 let currentData = null; // { data, imgZip }
 let hasInitiallyFitBounds = false;
 let onDataChanged = null; // callback so app.js can keep the download in sync
+const markerOf = new WeakMap(); // feature -> its marker
+let activeMarker = null; // the marker of the point last opened: drawn larger
 
 function el(tag, className, text) {
 	const node = document.createElement(tag);
@@ -255,6 +261,7 @@ function showErrorPopup(message) {
  */
 function renderData(dataset, fitBounds = true) {
 	dataLayer.clearLayers();
+	activeMarker = null;
 	if (errorPopup) {
 		map.closePopup(errorPopup);
 		errorPopup = null;
@@ -262,6 +269,9 @@ function renderData(dataset, fitBounds = true) {
 	currentData = dataset;
 	const { data: geoJSON, imgZip } = dataset;
 	const bounds = [];
+
+	// the photos of the map, as chat messages next to it (photos.js)
+	PhotoStrip.render(geoJSON && Array.isArray(geoJSON.features) ? dataset : null);
 
 	if (!geoJSON || !Array.isArray(geoJSON.features)) return 0;
 
@@ -281,9 +291,16 @@ function renderData(dataset, fitBounds = true) {
 
 		const pin = isMapPin(feature);
 		const marker = L.marker(latlng, { icon: pin ? MapPinMarkerIcon : WhatsAppMarkerIcon });
+		markerOf.set(feature, marker);
+		// before the popup opens: it keeps clear of the photo panel, and the point's photo is brought into view
+		marker.on("click", () => {
+			padPopup(marker);
+			setActiveMarker(marker);
+			PhotoStrip.select(feature);
+		});
 		marker.bindPopup(
 			() => buildPopup(feature, latlng, imgZip, marker),
-			{ offset: L.point(2, -15), maxWidth: 250, maxHeight: 400, className: pin ? "map-pin-popup" : "" }
+			{ offset: L.point(2, -34), minWidth: 230, maxWidth: 270, maxHeight: 460, className: pin ? "wa-popup map-pin-popup" : "wa-popup" }
 		);
 		marker.on("click", () => handleMarkerClick(feature, imgZip, marker));
 		marker.addTo(dataLayer);
@@ -292,11 +309,73 @@ function renderData(dataset, fitBounds = true) {
 	// fit map to bounds only on initial load, not when data changes due to edits/deletes
 	if (fitBounds && bounds.length > 0) {
 		setTimeout(() => {
-			map.fitBounds(bounds);
+			// the markers keep clear of the photo panel and of the buttons at the top and bottom
+			const room = PhotoStrip.insets();
+			map.fitBounds(bounds, { paddingTopLeft: [room.left + 30, 70], paddingBottomRight: [50, room.bottom + 90], maxZoom: 18 });
 			hasInitiallyFitBounds = true;
 		}, 100); // Small delay to ensure markers are rendered
 	}
 	return bounds.length;
+}
+
+// A popup opens inside the part of the map that the photo panel leaves free
+function padPopup(marker) {
+	const popup = marker.getPopup();
+	if (!popup) return;
+	const room = PhotoStrip.insets(true);
+	popup.options.autoPanPaddingTopLeft = L.point(room.left + 10, 60);
+	popup.options.autoPanPaddingBottomRight = L.point(10, room.bottom + 10);
+}
+
+function setActiveMarker(marker) {
+	if (activeMarker && activeMarker !== marker) {
+		activeMarker.getElement()?.classList.remove("is-active");
+		activeMarker.setZIndexOffset(0);
+	}
+	activeMarker = marker;
+	if (!marker) return;
+	marker.getElement()?.classList.add("is-active");
+	marker.setZIndexOffset(1000); // above its neighbours
+}
+
+// The popup was closed and no other one opened (a tap on the map outside it,
+// or its cross): the point is no longer selected, on the map and in the chat
+let focusPending = false; // a photo was tapped: its popup opens when the map gets there
+map.on("popupclose", () => {
+	setTimeout(() => {
+		if (focusPending || map._popup?.isOpen()) return;
+		setActiveMarker(null);
+		PhotoStrip.select(null);
+	}, 0);
+});
+
+// A photo of the panel was tapped: go to its point and open its popup. The
+// point lands in the middle of the free part of the map, a little below it
+// (the popup opens above the marker).
+function focusFeature(feature) {
+	const marker = markerOf.get(feature);
+	if (!marker || !dataLayer.hasLayer(marker)) return;
+	const room = PhotoStrip.insets(true);
+	const size = map.getSize();
+	const zoom = Math.max(map.getZoom(), 18); // close enough to tell the point from its neighbours
+	const top = 60;
+	const target = L.point(room.left + (size.x - room.left) / 2, top + (size.y - top - room.bottom) * 0.72);
+	const centre = map.unproject(map.project(marker.getLatLng(), zoom).subtract(target.subtract(size.divideBy(2))), zoom);
+	const open = () => {
+		focusPending = false;
+		padPopup(marker);
+		setActiveMarker(marker);
+		marker.openPopup();
+		handleMarkerClick(feature, currentData.imgZip, marker);
+	};
+	focusPending = true; // the popup that closes now is replaced by this point's
+	map.closePopup();
+	const from = map.latLngToContainerPoint(centre);
+	if (zoom === map.getZoom() && from.distanceTo(size.divideBy(2)) < 2) return open();
+	map.once("moveend", open);
+	// a short hop glides; a long one, or a change of zoom, flies
+	if (zoom === map.getZoom() && from.distanceTo(size.divideBy(2)) < Math.max(size.x, size.y)) map.panTo(centre, { animate: true, duration: 0.4 });
+	else map.flyTo(centre, zoom, { duration: 0.8 });
 }
 
 // Handle WhatsApp style image zip: extract images on click (cached)
@@ -319,19 +398,56 @@ async function handleMarkerClick(feature, imgZip, marker) {
 	}
 }
 
+// "Delete this map point?": the app's own window, in place of the browser's.
+// Resolves to true for "Delete"; "Cancel", Escape or a tap outside say no.
+function confirmDelete() {
+	const modal = document.getElementById("delete-modal");
+	const ok = document.getElementById("delete-modal-ok");
+	const cancel = document.getElementById("delete-modal-cancel");
+	return new Promise((resolve) => {
+		const close = (answer) => {
+			modal.style.display = "none";
+			ok.removeEventListener("click", yes);
+			cancel.removeEventListener("click", no);
+			modal.removeEventListener("click", outside);
+			document.removeEventListener("keydown", key, true);
+			resolve(answer);
+		};
+		const yes = () => close(true);
+		const no = () => close(false);
+		const outside = (e) => e.target === modal && close(false);
+		const key = (e) => {
+			if (e.key !== "Escape") return;
+			e.stopPropagation(); // the popup behind stays open
+			close(false);
+		};
+		ok.addEventListener("click", yes);
+		cancel.addEventListener("click", no);
+		modal.addEventListener("click", outside);
+		document.addEventListener("keydown", key, true);
+		modal.style.display = "flex";
+		cancel.focus();
+	});
+}
+
 function buildPopup(feature, latlng, imgZip, marker) {
 	let observations = feature.properties.observations
 		.replace(/remove_this_msg/g, "")
 		.replace(/<br\s*\/?>/gi, "\n");
 	const imgFilenames = feature.properties.imgFilenames;
 
-	const wrapper = document.createElement("div");
+	// The popup is a WhatsApp message: the sender, the photo, the text, the time;
+	// under a line, where the point is
+	const wrapper = el("div", "wa-msg");
 	/* ---------- map pin: say so at the top ---------- */
 	if (isMapPin(feature)) {
 		const notice = el("div", "map-pin-notice");
 		notice.append(el("strong", null, t("📍 Map pin")), el("span", null, t("The sender moved the pin on the map by hand: this is a chosen place, not their own location.")));
 		wrapper.appendChild(notice);
 	}
+	const sender = el("div", "wa-msg__name", feature.properties.observer || "");
+	sender.style.color = PhotoStrip.colourOf(feature);
+	wrapper.appendChild(sender);
 	const body = el("div", "map-popup-body");
 	wrapper.appendChild(body);
 
@@ -376,7 +492,7 @@ function buildPopup(feature, latlng, imgZip, marker) {
 		obsContainer.innerHTML = "";
 		const display = el("div", "popup-observation-display");
 		const text = el("div", "popup-observation-text");
-		observations.split("\n").forEach((o) => text.appendChild(el("p", null, o)));
+		observations.trim().split("\n").forEach((o) => text.appendChild(el("p", null, o))); // without the empty lines around the text
 		const btnWrap = el("div", "popup-edit-button-container");
 		const editBtn = el("button", "popup-edit-btn");
 		editBtn.title = t("Edit observation");
@@ -393,7 +509,7 @@ function buildPopup(feature, latlng, imgZip, marker) {
 	const renderEdit = () => {
 		obsContainer.innerHTML = "";
 		const textarea = el("textarea", "popup-edit-textarea");
-		textarea.value = observations;
+		textarea.value = observations.trim(); // without the empty lines around the text
 		const actions = el("div", "popup-edit-actions");
 		const save = iconButton("popup-save-btn", "check", t("Save"));
 		save.addEventListener("click", (e) => {
@@ -401,6 +517,7 @@ function buildPopup(feature, latlng, imgZip, marker) {
 			observations = textarea.value;
 			feature.properties.observations = observations;
 			if (onDataChanged) onDataChanged(currentData);
+			PhotoStrip.refresh(); // the text is the caption of the point's photo
 			renderDisplay();
 		});
 		const cancel = iconButton("popup-cancel-btn", "x", t("Cancel"));
@@ -411,32 +528,40 @@ function buildPopup(feature, latlng, imgZip, marker) {
 		actions.append(save, cancel);
 		obsContainer.append(textarea, actions);
 		textarea.focus();
+		textarea.setSelectionRange(0, 0); // the cursor at the beginning of the text
+		textarea.scrollTop = 0;
 	};
 	renderDisplay();
 
-	/* ---------- footer ---------- */
+	/* ---------- time, like under a message ---------- */
+	const sent = new Date(feature.properties.datetime);
+	wrapper.appendChild(
+		el(
+			"div",
+			"wa-msg__time",
+			isNaN(sent)
+				? getFriendlyDatetime(String(feature.properties.datetime || ""))
+				: sent.toLocaleString(I18N.lang, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+		)
+	);
+
+	/* ---------- footer: where the point is ---------- */
 	const footer = el("div", "map-popup-footer");
 	const dir = feature.properties.gpsImgDirection;
-	footer.append(
-		t("Date: {date}", { date: getFriendlyDatetime(feature.properties.datetime) }),
-		document.createElement("br"),
-		t("Observer: {name}", { name: feature.properties.observer }),
-		document.createElement("br"),
-		el("strong", null, t("Coordinates:")),
-		document.createElement("br"),
-		`lat ${latlng.lat}`,
-		document.createElement("br"),
-		`lng ${latlng.lng}`,
-		document.createElement("br"),
-		el("strong", null, t("Direction:")),
-		` ${dir && dir !== "not recorded" ? `${dir}°` : t("not recorded")}` // a chat without it stores the words "not recorded"
-	);
+	const place = el("div", "wa-msg__place");
+	const coords = el("div", null, `${Number(latlng.lat).toFixed(6)}, ${Number(latlng.lng).toFixed(6)}`);
+	coords.title = `lat ${latlng.lat}, lng ${latlng.lng}`;
+	const direction = el("div");
+	direction.append(t("Direction:"), ` ${dir && dir !== "not recorded" ? `${dir}°` : t("not recorded")}`); // a chat without it stores the words "not recorded"
+	place.append(el("strong", null, t("Coordinates:")), coords, direction);
+	footer.appendChild(place);
 	const delWrap = el("div", "popup-bottom-delete-container");
 	const delBtn = iconButton("popup-bottom-delete-btn", "trash", t("Delete"));
 	delBtn.title = t("Delete this point");
 	delBtn.addEventListener("click", (e) => {
 		e.stopPropagation();
-		if (window.confirm(t("Are you sure you want to delete this point?"))) {
+		confirmDelete().then((yes) => {
+			if (!yes) return;
 			currentData.data.features = currentData.data.features.filter(
 				(f) =>
 					!(
@@ -448,7 +573,8 @@ function buildPopup(feature, latlng, imgZip, marker) {
 			map.closePopup();
 			dataLayer.removeLayer(marker);
 			if (onDataChanged) onDataChanged(currentData);
-		}
+			PhotoStrip.refresh();
+		});
 	});
 	delWrap.appendChild(delBtn);
 	footer.appendChild(delWrap);
@@ -456,3 +582,80 @@ function buildPopup(feature, latlng, imgZip, marker) {
 
 	return wrapper;
 }
+
+/************************************************************************************************
+ *   My location: the button between the basemap and the language buttons.
+ *   Off until it is tapped. On: a blue dot (and the circle of its accuracy)
+ *   follows the device, and the map goes to it once. A tap turns it off again.
+ *   The location stays on the device: it is only drawn on the map.
+ ************************************************************************************************/
+(() => {
+	const button = document.getElementById("gps-toggle");
+	if (!button) return;
+	const layer = L.layerGroup();
+	let on = false;
+	let centred = false; // the map went to the location (once per switching on)
+	let dot = null;
+	let halo = null;
+	let toastTimer = null;
+
+	const refresh = () => {
+		button.classList.toggle("is-on", on);
+		button.setAttribute("aria-pressed", String(on));
+		button.title = t(on ? "Hide my location" : "Show my location");
+		button.setAttribute("aria-label", button.title);
+	};
+	// a short message at the top of the map
+	function toast(text) {
+		let node = document.getElementById("map-toast");
+		if (!node) {
+			node = el("div", "map-toast");
+			node.id = "map-toast";
+			node.setAttribute("role", "status");
+			document.getElementById("map").appendChild(node);
+		}
+		node.textContent = text;
+		node.hidden = false;
+		clearTimeout(toastTimer);
+		toastTimer = setTimeout(() => (node.hidden = true), 5000);
+	}
+	function turnOff() {
+		on = false;
+		map.stopLocate();
+		layer.clearLayers();
+		layer.remove();
+		dot = halo = null;
+		refresh();
+	}
+	function turnOn() {
+		if (!("geolocation" in navigator)) return toast(t("This device cannot tell its location."));
+		on = true;
+		centred = false;
+		layer.addTo(map);
+		map.locate({ watch: true, enableHighAccuracy: true, setView: false });
+		refresh();
+	}
+	map.on("locationfound", (e) => {
+		if (!on) return;
+		if (!dot) {
+			halo = L.circle(e.latlng, { radius: e.accuracy, stroke: false, fillColor: "#1a73e8", fillOpacity: 0.15, interactive: false }).addTo(layer);
+			dot = L.circleMarker(e.latlng, { radius: 8, color: "#ffffff", weight: 3, fillColor: "#1a73e8", fillOpacity: 1, interactive: false }).addTo(layer);
+		} else {
+			halo.setLatLng(e.latlng).setRadius(e.accuracy);
+			dot.setLatLng(e.latlng);
+		}
+		if (!centred) {
+			centred = true;
+			map.flyTo(e.latlng, Math.max(map.getZoom(), 14), { duration: 0.8 }); // the neighbourhood around the dot, not just its street
+		}
+	});
+	map.on("locationerror", () => {
+		if (!on) return;
+		if (dot) return; // a fix was lost for a moment: the dot stays where it was
+		turnOff();
+		toast(t("Your location could not be found. Allow location access and try again."));
+	});
+	button.addEventListener("click", () => (on ? turnOff() : turnOn()));
+	document.addEventListener("wamaps-language", refresh);
+	refresh();
+})();

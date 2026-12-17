@@ -71,10 +71,10 @@
 	<!-- Privacy-friendly analytics by Plausible -->
 	<!-- js/boot.js runs first: it takes the key of a private map link out of the
 	     address bar and tells the analytics below to send only the page's path. -->
-	<script src="js/boot.js?v=2026121404"></script>
+	<script src="js/boot.js?v=2026121707"></script>
 	<script async src="https://plausible.io/js/pa-QduxjHDqhSJD-xbl4uDZG.js"></script>
 
-	<link rel="stylesheet" href="css/style.css?v=2026121404" />
+	<link rel="stylesheet" href="css/style.css?v=2026121707" />
 	<style>
 		html, body {
 			background-color: #2D2C2C !important;
@@ -116,6 +116,8 @@
 			<symbol id="i-paste" viewBox="0 0 24 24"><rect x="5.500" y="5" width="13" height="16" rx="2"/><path d="M9 5V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v1M9 11h6M9 15h6"/></symbol>
 			<symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
 			<symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+			<symbol id="i-gps" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle class="gps-dot" cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+			<symbol id="i-photo" viewBox="0 0 24 24"><rect x="3.500" y="5" width="17" height="14" rx="2"/><circle cx="9" cy="10" r="1.600"/><path d="M4 17l4.500-4.500 3.500 3.500 3-3 5 5"/></symbol>
 			<symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.500 7l1 13h9l1-13"/></symbol>
 		</svg>
 
@@ -149,6 +151,11 @@
 				<svg class="svg-inline--fa" viewBox="0 0 576 512" fill="currentColor" style="color: #3a3a3a;" aria-hidden="true"><path d="M264.5 5.2c14.9-6.9 32.1-6.9 47 0l218.6 101c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 149.8C37.4 145.8 32 137.3 32 128s5.4-17.9 13.9-21.8L264.5 5.2zM476.9 209.6l53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 277.8C37.4 273.8 32 265.3 32 256s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0l152-70.2zm-152 198.2l152-70.2 53.2 24.6c8.5 3.9 13.9 12.4 13.9 21.8s-5.4 17.9-13.9 21.8l-218.6 101c-14.9 6.9-32.1 6.9-47 0L45.9 405.8C37.4 401.8 32 393.3 32 384s5.4-17.9 13.9-21.8l53.2-24.6 152 70.2c23.4 10.8 50.4 10.8 73.8 0z"/></svg>
 			</button>
 
+			<!-- My location: off until it is tapped; then a blue dot follows the device (js/map.js) -->
+			<button id="gps-toggle" class="map-button" type="button" title="Show my location" aria-label="Show my location" aria-pressed="false">
+				<svg class="ico" aria-hidden="true"><use href="#i-gps"/></svg>
+			</button>
+
 			<!-- Language: opens a menu with the app's languages (js/i18n.js) -->
 			<button id="lang-toggle" class="map-button" type="button" title="Language" aria-label="Language">
 				<svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>
@@ -161,6 +168,28 @@
 			</a>
 
 			<div id="leaflet-map" class="leaflet-container" style="height: 100vh; width: 100%;"></div>
+
+			<!-- The photos of the map, as chat messages (js/photos.js): a sheet at the
+			     bottom of a phone's screen, a panel on the left of a wide screen -->
+			<section id="photo-panel" class="photo-panel" aria-labelledby="photo-panel-title" hidden>
+				<div id="photo-panel-head" class="photo-panel__head">
+					<span class="photo-panel__handle" aria-hidden="true"></span>
+					<div class="photo-panel__titles">
+						<h2 id="photo-panel-title" class="photo-panel__title"></h2>
+						<span id="photo-panel-count" class="photo-panel__count"></span>
+					</div>
+					<button id="photo-panel-toggle" class="photo-panel__toggle" type="button" title="Hide photos" aria-label="Hide photos" aria-controls="photo-panel-list" aria-expanded="true">
+						<svg class="ico" aria-hidden="true"><use href="#i-back"/></svg>
+					</button>
+				</div>
+				<div id="photo-panel-list" class="photo-panel__list"></div>
+			</section>
+			<!-- wide screen: brings the hidden panel back -->
+			<button id="photo-panel-open" class="photo-panel-open" type="button" hidden>
+				<svg class="ico" aria-hidden="true"><use href="#i-photo"/></svg>
+				<span data-i18n>Photos</span>
+				<span id="photo-panel-open-count" class="photo-panel-open__count"></span>
+			</button>
 
 			<!-- Map action area (bottom button) -->
 			<div id="map-actions-container">
@@ -457,6 +486,18 @@
 			</div>
 		</div>
 
+		<!-- "Delete" in the popup of a point asks here first (confirmDelete in js/map.js) -->
+		<div id="delete-modal" class="key-modal" style="display: none;" role="alertdialog" aria-modal="true" aria-labelledby="delete-modal-title" aria-describedby="delete-modal-text">
+			<div class="key-modal__box confirm-box">
+				<p id="delete-modal-title" class="key-modal__title" data-i18n>Delete this map point?</p>
+				<p id="delete-modal-text" data-i18n>It will be removed from the map and from what you share.</p>
+				<div class="confirm-box__actions">
+					<button type="button" id="delete-modal-cancel" class="confirm-box__btn" data-i18n>Cancel</button>
+					<button type="button" id="delete-modal-ok" class="confirm-box__btn confirm-box__btn--danger" data-i18n>Delete</button>
+				</div>
+			</div>
+		</div>
+
 		<!-- Opened from a private map link without its key (the part after "#" was lost): asks for it (js/private.js) -->
 		<div id="key-modal" class="key-modal" style="display: none;" role="dialog" aria-modal="true" aria-labelledby="key-modal-title">
 			<form id="key-form" class="key-modal__box">
@@ -480,15 +521,16 @@
 
 	<!-- The ?v= number makes browsers fetch all files of one release together.
 	     Change it (here and on the stylesheet link) whenever a file changes. -->
-	<script src="js/config.js?v=2026121404"></script>
-	<script src="js/i18n.js?v=2026121404"></script>
-	<script src="js/utils.js?v=2026121404"></script>
-	<script src="js/import_whatsapp.js?v=2026121404"></script>
-	<script src="js/map.js?v=2026121404"></script>
-	<script src="js/report.js?v=2026121404"></script>
-	<script src="js/share.js?v=2026121404"></script>
-	<script src="js/private.js?v=2026121404"></script>
-	<script src="js/pwa.js?v=2026121404"></script>
-	<script src="js/app.js?v=2026121404"></script>
+	<script src="js/config.js?v=2026121707"></script>
+	<script src="js/i18n.js?v=2026121707"></script>
+	<script src="js/utils.js?v=2026121707"></script>
+	<script src="js/import_whatsapp.js?v=2026121707"></script>
+	<script src="js/map.js?v=2026121707"></script>
+	<script src="js/report.js?v=2026121707"></script>
+	<script src="js/photos.js?v=2026121707"></script>
+	<script src="js/share.js?v=2026121707"></script>
+	<script src="js/private.js?v=2026121707"></script>
+	<script src="js/pwa.js?v=2026121707"></script>
+	<script src="js/app.js?v=2026121707"></script>
 </body>
 </html>
