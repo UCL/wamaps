@@ -2266,7 +2266,8 @@ body {
     cursor: pointer;
 }
 
-#sharing-modal #demo-chat-btn {
+#sharing-modal #demo-chat-btn,
+#sharing-modal #demo-report-btn {
     background-color: transparent;
     border-color: #1f3d2b;
     transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
@@ -2286,7 +2287,8 @@ body {
     border-color: #083d23;
 }
 
-#sharing-modal #demo-chat-btn:hover {
+#sharing-modal #demo-chat-btn:hover,
+#sharing-modal #demo-report-btn:hover {
     background-color: rgba(255, 255, 255, 0.35);
     border-color: #0b2416;
     box-shadow: 0 3px 10px -4px rgba(0, 0, 0, 0.55);
@@ -2298,8 +2300,17 @@ body {
     z-index: 1001;
 }
 
+/* line break shown on mobile only: there, each link of the Create modal starts its own line */
+.mobile-br {
+    display: none;
+}
+
 /* ===== Mobile: wider Create modal, clear space for the close cross, buttons a bit higher ===== */
 @media screen and (max-width: 600px) {
+    .mobile-br {
+        display: inline;
+    }
+
     #sharing-modal {
         width: 94vw;
         min-width: 0;
@@ -2472,7 +2483,7 @@ body {
     color: #06331d;
 }
 
-/* the two "How…" questions: buttons, lower than "Import chat" / "Open demo chat" (45px) */
+/* the two "How…" questions: buttons, lower than "Import chat" / "Open demo map" (45px) */
 .how-btn {
     align-self: center;
     min-height: 36px;
@@ -2968,6 +2979,35 @@ body {
     cursor: pointer;
 }
 
+/* "Customise" under it, in the report view: a button that opens a list of switches */
+.report-customise {
+    width: 100%;
+    max-width: 794px;
+    box-sizing: border-box;
+    padding: 1rem 1rem 0;
+    font-family: Ubuntu, Helvetica, Arial, sans-serif;
+}
+
+/* the button: green border, text and icon (the icon follows the text colour) */
+#report-customise-btn {
+    border-color: var(--wa-green);
+    color: var(--wa-green);
+}
+
+.report-options {
+    flex-direction: column;
+    gap: 0.8rem;
+    margin-top: 0.9rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid #6b6a6a;
+    border-radius: 0.8rem;
+}
+
+.report-option {
+    display: flex;
+    padding: 0;
+}
+
 .names-switch__input {
     position: absolute;
     opacity: 0;
@@ -3389,5 +3429,49 @@ body {
 @media screen and (min-width: 601px) {
     #sharing-modal .option-button-container > p:first-child {
         padding-inline: 2.2rem;
+    }
+}
+
+/* ===== "Support" button, bottom right: opens a WhatsApp conversation ===== */
+#map #support-btn {
+    position: fixed;
+    right: 0.8rem;
+    bottom: 2rem; /* same as "Create" */
+    z-index: 1000;
+    width: 3.5rem;
+    height: 3.5rem;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.1rem;
+    border-radius: 0.75rem;
+    background-color: transparent;
+    border: 2px solid var(--wa-green);
+    color: var(--wa-green);
+    font-size: 0.65rem;
+    font-weight: 600;
+    line-height: 1;
+    text-decoration: none;
+}
+
+#map #support-btn:hover {
+    background-color: rgba(37, 211, 101, 0.12);
+}
+
+#map #support-btn .ico {
+    width: 1.7rem;
+    height: 1.7rem;
+}
+
+/* with a map on screen the bottom buttons sit lower: "Support" follows them */
+#map:has(.map-actions__buttons.has-map) #support-btn {
+    bottom: 1rem;
+}
+
+@media screen and (max-width: 600px) {
+    #map:has(.map-actions__buttons.has-map) #support-btn {
+        bottom: 1.75rem;
     }
 }

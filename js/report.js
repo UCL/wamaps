@@ -38,6 +38,31 @@
 	const pdfLoading = $("report-pdf-loading");
 	const pdfBtnText = pdfBtn.querySelector("span"); // next to the button's icon
 
+	/* ------------------------------------------------------------------
+	 * "Customise": what the report and the carousel show. The switches are in
+	 * index.html (data-report-option); the choices are kept for the next visit.
+	 * ---------------------------------------------------------------- */
+	const OPTIONS_KEY = "wamaps-report-options";
+	const options = {
+		points: true, // off: the map only shows the area
+		summary: true, // report only
+		stats: true, // charts; "When it happened" and "What people wrote" slides
+		observers: true, // report only (the carousel never names anyone)
+		photos: true,
+		photoDates: true,
+		photoText: true,
+		photoCoords: false,
+	};
+	try {
+		const saved = JSON.parse(localStorage.getItem(OPTIONS_KEY) || "{}");
+		for (const key of Object.keys(options)) if (typeof saved[key] === "boolean") options[key] = saved[key];
+	} catch (err) {}
+	const fmtCoords = (feature) => {
+		const [lng, lat] = feature.geometry.coordinates;
+		return `Lat ${lat.toFixed(5)}, Long ${lng.toFixed(5)}`;
+	};
+	let shownDataset = null; // the report on screen, rebuilt when a switch changes
+
 	let buildToken = 0; // guards against a stale build finishing after close / reopen
 	let reportName = "WhatsApp Map";
 
@@ -199,7 +224,7 @@
 		}
 		out.push(intro + ".");
 
-		if (observers > 1) {
+		if (observers > 1 && options.observers) {
 			const [topName, topCount] = topEntries(s.observers, 1)[0];
 			out.push(t("The most active observer was {name}, with {points} ({percent}% of the map).", { name: topName, points: plural(topCount, "point"), percent: Math.round((topCount / s.total) * 100) }));
 		}
@@ -308,7 +333,28 @@
 			if (withTiles) {
 				for (const t of loaded) ctx.drawImage(t.img, t.tx * TILE - left, t.ty * TILE - top, TILE, TILE);
 			}
-			for (const f of points) {
+			if (!options.points) {
+				// "Data points on the map" is off: only the area that holds them
+				const M = 16;
+				const x0 = projX(bbox.minLng, z) - left - M;
+				const y0 = projY(bbox.maxLat, z) - top - M;
+				const w = projX(bbox.maxLng, z) - projX(bbox.minLng, z) + 2 * M;
+				const h = projY(bbox.minLat, z) - projY(bbox.maxLat, z) + 2 * M;
+				const r = Math.min(14, w / 2, h / 2);
+				ctx.beginPath();
+				ctx.moveTo(x0 + r, y0);
+				ctx.arcTo(x0 + w, y0, x0 + w, y0 + h, r);
+				ctx.arcTo(x0 + w, y0 + h, x0, y0 + h, r);
+				ctx.arcTo(x0, y0 + h, x0, y0, r);
+				ctx.arcTo(x0, y0, x0 + w, y0, r);
+				ctx.closePath();
+				ctx.fillStyle = "rgba(37, 211, 101, 0.28)";
+				ctx.fill();
+				ctx.lineWidth = 3;
+				ctx.strokeStyle = "#0b3d2a";
+				ctx.stroke();
+			}
+			for (const f of options.points ? points : []) {
 				const [lng, lat] = f.geometry.coordinates;
 				const x = projX(lng, z) - left;
 				const y = projY(lat, z) - top;
@@ -472,8 +518,10 @@
 		paper.appendChild(atom(el("p", "report-period", t("Period covered: {period}", { period }))));
 
 		/* summary */
-		paper.appendChild(heading(t("Summary")));
-		paper.appendChild(atom(el("p", "report-summary", buildSummary(name, s).join(" "))));
+		if (options.summary) {
+			paper.appendChild(heading(t("Summary")));
+			paper.appendChild(atom(el("p", "report-summary", buildSummary(name, s).join(" "))));
+		}
 
 		if (s.total === 0) return;
 
@@ -483,7 +531,7 @@
 		if (mapImage) {
 			const img = document.createElement("img");
 			img.src = mapImage.src;
-			img.alt = t("Map of all data points");
+			img.alt = t(options.points ? "Map of all data points" : "Map of the area of the data points");
 			figure.appendChild(img);
 			const b = s.bbox;
 			figure.appendChild(
@@ -496,20 +544,19 @@
 						maxLat: b.maxLat.toFixed(4),
 						minLng: b.minLng.toFixed(4),
 						maxLng: b.maxLng.toFixed(4),
-					}) + (mapImage.hasTiles ? t(" · Basemap © {source}OpenStreetMap contributors", { source: MAPBOX_TOKEN ? "Mapbox, " : "" }) : t(" · Basemap unavailable")) + (hasMapPins ? t(" · yellow: map pins") : "")
+					}) + (mapImage.hasTiles ? t(" · Basemap © {source}OpenStreetMap contributors", { source: MAPBOX_TOKEN ? "Mapbox, " : "" }) : t(" · Basemap unavailable")) + (hasMapPins && options.points ? t(" · yellow: map pins") : "")
 				)
 			);
 		}
 		paper.appendChild(figure);
 
 		/* stats */
-		paper.appendChild(heading(t("Statistics")));
 		const grid = el("div", "report-grid");
 
 		const obs = topEntries(s.observers, 8).map(([label, value]) => ({ label, value }));
 		const others = s.total - obs.reduce((sum, o) => sum + o.value, 0);
 		if (others > 0) obs.push({ label: t("Others ({n})", { n: s.observers.size - 8 }), value: others });
-		grid.appendChild(card(t("Points per observer"), hBars(obs), window.WAMAPS_REAL_NAMES ? null : t("Observer names are anonymised.")));
+		if (options.observers) grid.appendChild(card(t("Points per observer"), hBars(obs), window.WAMAPS_REAL_NAMES ? null : t("Observer names are anonymised.")));
 
 		const timeline = buildTimeline(s.dates);
 		if (timeline) {
@@ -528,11 +575,16 @@
 			emojis.forEach(([emoji, count]) => chips.appendChild(el("span", "report-chip", `${emoji} × ${count}`)));
 			grid.appendChild(card(t("Most used emoji"), chips));
 		}
-		paper.appendChild(grid);
+		if (options.stats && grid.children.length > 0) {
+			paper.appendChild(heading(t("Statistics")));
+			paper.appendChild(grid);
+		}
 
 		/* photos */
-		paper.appendChild(heading(t("Photos")));
-		if (photos.length === 0) {
+		if (options.photos) paper.appendChild(heading(t("Photos")));
+		if (!options.photos) {
+			// "Photos" is off
+		} else if (photos.length === 0) {
 			paper.appendChild(
 				atom(el("p", "report-note", t(s.photos > 0 ? "The photos are not available — import the chat ZIP exported “with media” to include them." : "This map has no photos.")))
 			);
@@ -550,11 +602,12 @@
 				fig.appendChild(img);
 				const cap = el("figcaption");
 				const date = parseDatetime(p.datetime);
-				cap.appendChild(el("strong", null, p.observer || t("Unknown")));
-				if (date) cap.appendChild(el("span", "report-photo__date", fmtDateTime(date)));
-				const text = cleanText(p.observations).replace(/\n/g, " ");
+				if (options.observers) cap.appendChild(el("strong", null, p.observer || t("Unknown")));
+				if (date && options.photoDates) cap.appendChild(el("span", "report-photo__date", fmtDateTime(date)));
+				if (options.photoCoords) cap.appendChild(el("span", "report-photo__date", fmtCoords(photo.feature)));
+				const text = options.photoText ? cleanText(p.observations).replace(/\n/g, " ") : "";
 				if (text) cap.appendChild(el("span", "report-photo__text", text.length > 110 ? text.slice(0, 109) + "…" : text));
-				fig.appendChild(cap);
+				if (cap.childNodes.length > 0) fig.appendChild(cap);
 				gallery.appendChild(fig);
 			}
 			paper.appendChild(gallery);
@@ -612,6 +665,7 @@
 						return image;
 					}),
 				loadPhotos(points, dataset.imgZip, {
+					limit: options.photos ? MAX_PHOTOS : 0,
 					onProgress: (done, total) => {
 						photosDone = done;
 						photosTotal = total;
@@ -637,12 +691,14 @@
 		if (!dataset || !dataset.data) return;
 		view.style.display = "flex";
 		view.scrollTop = 0;
+		shownDataset = dataset;
 		if (window.onReportOpened) window.onReportOpened(dataset); // social media carousel (share.js)
 		await buildReport(dataset);
 	}
 
 	function closeReport() {
 		buildToken++;
+		shownDataset = null;
 		view.style.display = "none";
 		if (window.onReportClosed) window.onReportClosed();
 	}
@@ -831,6 +887,39 @@
 		window.open(`https://wa.me/?text=${encodeURIComponent(t("📄 {name}: WhatsApp Maps report (PDF attached)", { name: reportName }))}`, "_blank", "noopener");
 		pdfStatus.textContent = t("PDF downloaded. Attach it to your chat in WhatsApp.");
 	});
+	// "Customise": shows / hides the switches; a switch rebuilds the report and
+	// the carousel that are on screen
+	const customiseBtn = $("report-customise-btn");
+	const optionsBox = $("report-options");
+	const optionInputs = [...optionsBox.querySelectorAll("[data-report-option]")];
+	const refreshOptionInputs = () => {
+		for (const input of optionInputs) {
+			input.checked = options[input.dataset.reportOption];
+			// the three "under each photo" switches need the photos
+			input.disabled = input.dataset.reportOption.startsWith("photo") && input.dataset.reportOption !== "photos" && !options.photos;
+		}
+	};
+	refreshOptionInputs();
+	customiseBtn.addEventListener("click", () => {
+		const open = optionsBox.style.display === "none";
+		optionsBox.style.display = open ? "flex" : "none";
+		customiseBtn.setAttribute("aria-expanded", String(open));
+		if (open) track("Customise opened");
+	});
+	optionsBox.addEventListener("change", (e) => {
+		const key = e.target.dataset && e.target.dataset.reportOption;
+		if (!key || !(key in options)) return;
+		options[key] = e.target.checked;
+		try {
+			localStorage.setItem(OPTIONS_KEY, JSON.stringify(options));
+		} catch (err) {}
+		refreshOptionInputs();
+		track("Report customised", { option: key, state: options[key] ? "on" : "off" });
+		if (!shownDataset || view.style.display === "none") return;
+		if (window.onReportOpened) window.onReportOpened(shownDataset); // carousel
+		buildReport(shownDataset);
+	});
+
 	closeBtn.addEventListener("click", closeReport);
 	document.addEventListener("keydown", (e) => {
 		if (e.key === "Escape" && view.style.display !== "none") closeReport();
@@ -840,6 +929,6 @@
 	// shared with share.js
 	window.WAReport = {
 		pointsOf, nameOf, computeStats, buildTimeline, renderStaticMap, loadPhotos, loadImage,
-		parseDatetime, cleanText, fmtDate, fmtKm, dayKey, topEntries, pad, weekdaysLong,
+		parseDatetime, cleanText, fmtDate, fmtKm, dayKey, topEntries, pad, weekdaysLong, options, fmtCoords,
 	};
 })();

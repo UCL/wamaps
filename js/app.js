@@ -257,7 +257,7 @@
 
 	/* ------------------------------------------------------------------
 	 * "Share map" view (the "Map" button). Two numbered steps:
-	 * "Generate shareable link" encrypts and uploads the map and its photos
+	 * "Generate link" encrypts and uploads the map and its photos
 	 * (js/private.js). "Share map link" opens WhatsApp with a message that
 	 * holds the link; it is only enabled once the link exists. Below: the
 	 * downloads.
@@ -331,7 +331,7 @@
 	});
 
 	// Opens the view. Nothing is encrypted or uploaded yet: that starts with
-	// "Generate shareable link".
+	// "Generate link".
 	function openShareView() {
 		if (!currentDataset) return;
 		shareDownloadStatus.textContent = "";
@@ -342,7 +342,7 @@
 		setShareStatus(linkIsCurrent() ? t("Your link is ready.") : "");
 	}
 
-	// "Generate shareable link": encrypts and uploads the map (once per map and
+	// "Generate link": encrypts and uploads the map (once per map and
 	// per state of the "Anonymise" switch)
 	async function generateLink() {
 		if (!currentDataset || uploading || linkIsCurrent()) return;
@@ -448,7 +448,7 @@
 		linkShare = null; // the uploaded map has the other names
 		refreshNamesSwitches();
 		if (reportView.style.display !== "none") openReport(shareData()); // report and carousel
-		if (shareView.style.display !== "none") openShareView(); // "Generate shareable link" is enabled again
+		if (shareView.style.display !== "none") openShareView(); // "Generate link" is enabled again
 	}
 	namesSwitches.forEach((label) => label.querySelector("input").addEventListener("change", (e) => {
 			track("Anonymise names switched", { state: e.target.checked ? "on" : "off" });
@@ -629,9 +629,10 @@
 		else keyModal.style.display = "flex";
 	}
 
-	// "Open demo chat": fetch the demo zip and run it through the normal import
-	demoChatBtn.addEventListener("click", async () => {
-		track("Demo opened");
+	// "Open demo map" / "Open demo report": fetch the demo zip and run it through
+	// the normal import; the report button then opens the report of that map
+	async function openDemo(withReport) {
+		track(withReport ? "Demo report opened" : "Demo opened");
 		closeCreateModal();
 		showLoadingMessage(true);
 		try {
@@ -639,13 +640,18 @@
 			if (!response.ok) throw new Error(`HTTP ${response.status}`);
 			const blob = await response.blob();
 			const name = DEMO_CHAT_URL.split("/").pop() || "demo.zip";
+			const before = currentDataset;
 			await loadFile(new File([blob], name, { type: "application/zip" }));
+			// only when the demo was imported (loadFile reports its own errors)
+			if (withReport && currentDataset && currentDataset !== before) openReport(shareData());
 		} catch (err) {
 			console.error("Error opening demo chat:", err);
 			showLoadingMessage(false);
 			alert(t("Sorry, the demo chat could not be opened. Please try again later."));
 		}
-	});
+	}
+	demoChatBtn.addEventListener("click", () => openDemo(false));
+	$("demo-report-btn").addEventListener("click", () => openDemo(true));
 
 	setDataChangedHandler((dataset) => {
 		currentDataset = dataset.data;

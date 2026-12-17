@@ -368,12 +368,14 @@
 	function photoSlide(f, photo) {
 		const { ctx } = f;
 		const p = photo.feature.properties || {};
-		const date = R.parseDatetime(p.datetime);
-		const text = R.cleanText(p.observations).replace(/\n/g, " ");
+		// "Customise" (report.js): which lines go under the photo
+		const date = R.options.photoDates ? R.parseDatetime(p.datetime) : null;
+		const coords = R.options.photoCoords ? R.fmtCoords(photo.feature) : "";
+		const text = R.options.photoText ? R.cleanText(p.observations).replace(/\n/g, " ") : "";
 
 		setFont(ctx, 36, 400);
 		const lines = text ? fitText(ctx, text, f.w, { size: 36, min: 36, weight: 400, maxLines: 3 }).lines : [];
-		const captionH = (date ? 46 : 0) + lines.length * 46 + (date || lines.length ? 26 : 0);
+		const captionH = (date ? 46 : 0) + (coords ? 46 : 0) + lines.length * 46 + (date || coords || lines.length ? 26 : 0);
 
 		const boxH = f.bottom - f.y - captionH;
 		const img = photo.img;
@@ -393,6 +395,12 @@
 			setFont(ctx, 28, 700);
 			ctx.fillStyle = GREEN;
 			ctx.fillText(R.fmtDate(date), f.x, cy);
+			cy += 46;
+		}
+		if (coords) {
+			setFont(ctx, 28, 400);
+			ctx.fillStyle = MUTED;
+			ctx.fillText(coords, f.x, cy);
 			cy += 46;
 		}
 		setFont(ctx, 36, 400);
@@ -467,11 +475,12 @@
 		d.emojis = R.topEntries(d.stats.emojis, 6);
 
 		const painters = [(f) => coverSlide(f, d), (f) => statsSlide(f, d)];
-		if (d.timeline) painters.push((f) => timelineSlide(f, d));
-		if (d.words.length >= 3) painters.push((f) => wordsSlide(f, d));
+		// "Statistics" and "Photos" can be switched off under "Customise" (report.js)
+		if (d.timeline && R.options.stats) painters.push((f) => timelineSlide(f, d));
+		if (d.words.length >= 3 && R.options.stats) painters.push((f) => wordsSlide(f, d));
 
 		const photos = await R.loadPhotos(d.points, d.dataset.imgZip, {
-			limit: MAX_SLIDES - painters.length - 1,
+			limit: R.options.photos ? MAX_SLIDES - painters.length - 1 : 0,
 			maxPx: 1400,
 			spread: true,
 			onProgress: (done, total) => onProgress(total ? (0.4 * done) / total : 0.4),

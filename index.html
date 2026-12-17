@@ -71,10 +71,10 @@
 	<!-- Privacy-friendly analytics by Plausible -->
 	<!-- js/boot.js runs first: it takes the key of a private map link out of the
 	     address bar and tells the analytics below to send only the page's path. -->
-	<script src="js/boot.js?v=2026120909"></script>
+	<script src="js/boot.js?v=2026121404"></script>
 	<script async src="https://plausible.io/js/pa-QduxjHDqhSJD-xbl4uDZG.js"></script>
 
-	<link rel="stylesheet" href="css/style.css?v=2026120909" />
+	<link rel="stylesheet" href="css/style.css?v=2026121404" />
 	<style>
 		html, body {
 			background-color: #2D2C2C !important;
@@ -101,6 +101,7 @@
 			<symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
 			<symbol id="i-share" viewBox="0 0 24 24"><circle cx="18" cy="5" r="2.6"/><circle cx="6" cy="12" r="2.6"/><circle cx="18" cy="19" r="2.6"/><path d="M8.300 10.700l7.400-4.300M8.300 13.300l7.400 4.300"/></symbol>
 			<symbol id="i-report" viewBox="0 0 24 24"><path d="M7 3.500h6.500L18 8v12a.5.5 0 0 1-.5.5h-10.500a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5zM13.500 3.500V8H18M9.500 12.500h5M9.500 16h5"/></symbol>
+			<symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3.500 7h9M17.500 7h3M12.500 7a2.500 2.500 0 1 0 5 0a2.500 2.500 0 0 0-5 0M3.500 17h3M11.500 17h9M6.500 17a2.500 2.500 0 1 0 5 0a2.500 2.500 0 0 0-5 0"/></symbol>
 			<symbol id="i-map" viewBox="0 0 24 24"><path d="M2.500 6.500v14l6-3 7 3 6-3v-14l-6 3-7-3-6 3zM8.500 3.500v14M15.500 6.500v14"/></symbol>
 			<symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></symbol>
 			<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M4 20h16"/></symbol>
@@ -153,6 +154,12 @@
 				<svg class="ico" aria-hidden="true"><use href="#i-globe"/></svg>
 			</button>
 
+			<!-- Support: opens a WhatsApp conversation with the team -->
+			<a id="support-btn" href="https://wa.me/447473522912" target="_blank" rel="noopener noreferrer">
+				<svg class="ico" aria-hidden="true"><use href="#i-whatsapp"/></svg>
+				<span data-i18n>Support</span>
+			</a>
+
 			<div id="leaflet-map" class="leaflet-container" style="height: 100vh; width: 100%;"></div>
 
 			<!-- Map action area (bottom button) -->
@@ -182,9 +189,13 @@
 							<p style="text-align: center; margin: 0 0 16px; font-size: 1.1rem;"><strong data-i18n>“WhatsApp Maps are private community maps made with WhatsApp”</strong></p>
 							<!-- Shown when the browser offers to install the app (js/pwa.js) -->
 							<button class="btn" id="install-app-btn" style="height: 45px; width: 220px; flex: none; align-self: center; display: none;"><svg class="ico" aria-hidden="true"><use href="#i-install"/></svg><span data-i18n>Install app</span></button>
-							<div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px;">
+							<div style="display: flex; flex-direction: column; align-items: center; gap: 10px;">
 								<button class="btn" id="import-chat-btn" style="height: 45px; width: 220px; flex: none;"><svg class="ico" aria-hidden="true"><use href="#i-import"/></svg><span data-i18n>Import chat</span></button>
-								<button class="btn" id="demo-chat-btn" style="height: 45px; width: 220px; flex: none;"><svg class="ico" aria-hidden="true"><use href="#i-open"/></svg><span data-i18n>Open demo chat</span></button>
+								<!-- the two demo buttons, one below the other -->
+								<div style="display: flex; flex-direction: column; gap: 10px;">
+									<button class="btn" id="demo-chat-btn" style="height: 38px; width: 220px; flex: none;"><svg class="ico" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n>Open demo map</span></button>
+									<button class="btn" id="demo-report-btn" style="height: 38px; width: 220px; flex: none;"><svg class="ico" aria-hidden="true"><use href="#i-report"/></svg><span data-i18n>Open demo report</span></button>
+								</div>
 							</div>
 							<p id="install-ios-hint" style="text-align: center; font-size: 0.85rem; color: #4a4a4a; margin: 0; display: none;" data-i18n>📲 To install the app, tap Share and then “Add to Home Screen”.</p>
 
@@ -199,7 +210,7 @@
 									</figure>
 								</div>
 
-								<button type="button" class="how-btn" id="export-help-link" aria-expanded="false" aria-controls="export-help"><span id="export-help-emoji">✌️</span> <span data-i18n>How do I export a WhatsApp chat?</span></button>
+								<button type="button" class="how-btn" id="export-help-link" aria-expanded="false" aria-controls="export-help"><span id="export-help-emoji">✌️</span> <span data-i18n>How do I export and import a WhatsApp chat?</span></button>
 								<div id="export-help" class="how-export" style="display: none;">
 									<!-- Mobile or PC? The matching animation shows after the choice -->
 									<div class="how-choice" role="group" aria-label="Where are you exporting the chat?" data-i18n-attr="aria-label">
@@ -218,11 +229,11 @@
 
 								<p style="text-align: center; font-size: 0.85rem; color: #4a4a4a; margin-top: 14px;">
 									🔒 <span data-i18n>Only you can see the chats that you import here.</span>
-									<a href="https://github.com/UCL/wamaps/tree/v3.1" target="_blank" rel="noopener noreferrer" data-track="Code link clicked" data-i18n>Check the code</a>. <br><br>
+									<br class="mobile-br"><a href="https://github.com/UCL/wamaps/tree/v3.1" target="_blank" rel="noopener noreferrer" data-track="Code link clicked" data-i18n>Check the code</a>. <br><br>
 									📖 <span data-i18n>To learn how it works, read</span>
-									<a href="https://uclexcites.blog/2024/06/26/whatsapp-maps-connecting-users-and-producers-of-ground-information/" target="_blank" rel="noopener noreferrer" data-track="Article opened" data-article="how-it-works">WhatsApp Maps? Connecting...</a><br><br>
+									<br class="mobile-br"><a href="https://uclexcites.blog/2024/06/26/whatsapp-maps-connecting-users-and-producers-of-ground-information/" target="_blank" rel="noopener noreferrer" data-track="Article opened" data-article="how-it-works">WhatsApp Maps? Connecting...</a><br><br>
 									📖 <span data-i18n>To learn why WhatsApp Maps exists, read</span>
-									<a href="https://www.ucl.ac.uk/social-historical-sciences/news/2024/dec/first-ever-whatsapp-map" target="_blank" rel="noopener noreferrer" data-track="Article opened" data-article="why-it-exists">Is this the first-ever WhatsApp Map?</a>
+									<br class="mobile-br"><a href="https://www.ucl.ac.uk/social-historical-sciences/news/2024/dec/first-ever-whatsapp-map" target="_blank" rel="noopener noreferrer" data-track="Article opened" data-article="why-it-exists">Is this the first-ever WhatsApp Map?</a>
 								</p>
 								<p style="text-align: center; font-size: 0.85rem; color: #4a4a4a; margin: 0;">
 									✉️ <a href="#" id="contact-link" data-i18n>Get in touch</a>
@@ -286,7 +297,7 @@
 					<li id="share-step-1" class="share-step is-active">
 						<span class="share-step__num" aria-hidden="true">1</span>
 						<div class="share-step__body">
-							<button id="share-generate" type="button" class="report-toolbar__btn report-toolbar__btn--primary share-send"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n>Generate shareable link</span></button>
+							<button id="share-generate" type="button" class="report-toolbar__btn report-toolbar__btn--primary share-send"><svg class="ico" aria-hidden="true"><use href="#i-link"/></svg><span data-i18n>Generate link</span></button>
 							<div class="share-panel__busy">
 								<!-- Fills up while the map is encrypted and uploaded -->
 								<div id="share-progress" class="share-progress" role="progressbar" aria-label="Encrypting your map" data-i18n-attr="aria-label" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" style="display: none;"><div id="share-progress-bar" class="share-progress__bar"></div></div>
@@ -346,6 +357,53 @@
 				<span class="names-switch__track" aria-hidden="true"></span>
 				<span class="names-switch__text"><strong data-i18n>Anonymise group members’ names</strong><span class="names-switch__hint"></span></span>
 			</label>
+
+			<!-- "Customise" (js/report.js): switches for what the carousel and the report show -->
+			<div class="report-customise">
+				<button id="report-customise-btn" type="button" class="report-toolbar__btn" aria-expanded="false" aria-controls="report-options"><svg class="ico" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n>Customise</span></button>
+				<div id="report-options" class="report-options" style="display: none;">
+					<label class="names-switch report-option">
+						<input type="checkbox" class="names-switch__input" role="switch" data-report-option="points" />
+						<span class="names-switch__track" aria-hidden="true"></span>
+						<span class="names-switch__text"><strong data-i18n>Data points on the map</strong><span class="names-switch__hint" data-i18n>Off: the map only shows the area.</span></span>
+					</label>
+					<label class="names-switch report-option">
+						<input type="checkbox" class="names-switch__input" role="switch" data-report-option="summary" />
+						<span class="names-switch__track" aria-hidden="true"></span>
+						<span class="names-switch__text"><strong data-i18n>Summary</strong><span class="names-switch__hint" data-i18n>The text at the top of the report.</span></span>
+					</label>
+					<label class="names-switch report-option">
+						<input type="checkbox" class="names-switch__input" role="switch" data-report-option="stats" />
+						<span class="names-switch__track" aria-hidden="true"></span>
+						<span class="names-switch__text"><strong data-i18n>Statistics</strong><span class="names-switch__hint" data-i18n>The charts, and the “When it happened” and “What people wrote” slides.</span></span>
+					</label>
+					<label class="names-switch report-option">
+						<input type="checkbox" class="names-switch__input" role="switch" data-report-option="observers" />
+						<span class="names-switch__track" aria-hidden="true"></span>
+						<span class="names-switch__text"><strong data-i18n>Observer names</strong><span class="names-switch__hint" data-i18n>In the report: the chart of points per observer and the name under each photo.</span></span>
+					</label>
+					<label class="names-switch report-option">
+						<input type="checkbox" class="names-switch__input" role="switch" data-report-option="photos" />
+						<span class="names-switch__track" aria-hidden="true"></span>
+						<span class="names-switch__text"><strong data-i18n>Photos</strong></span>
+					</label>
+					<label class="names-switch report-option">
+						<input type="checkbox" class="names-switch__input" role="switch" data-report-option="photoDates" />
+						<span class="names-switch__track" aria-hidden="true"></span>
+						<span class="names-switch__text"><strong data-i18n>Date under each photo</strong></span>
+					</label>
+					<label class="names-switch report-option">
+						<input type="checkbox" class="names-switch__input" role="switch" data-report-option="photoText" />
+						<span class="names-switch__track" aria-hidden="true"></span>
+						<span class="names-switch__text"><strong data-i18n>Message under each photo</strong></span>
+					</label>
+					<label class="names-switch report-option">
+						<input type="checkbox" class="names-switch__input" role="switch" data-report-option="photoCoords" />
+						<span class="names-switch__track" aria-hidden="true"></span>
+						<span class="names-switch__text"><strong data-i18n>Coordinates under each photo</strong></span>
+					</label>
+				</div>
+			</div>
 
 			<section class="report-section">
 				<h2 class="report-section__title" data-i18n>Social media format</h2>
@@ -422,15 +480,15 @@
 
 	<!-- The ?v= number makes browsers fetch all files of one release together.
 	     Change it (here and on the stylesheet link) whenever a file changes. -->
-	<script src="js/config.js?v=2026120909"></script>
-	<script src="js/i18n.js?v=2026120909"></script>
-	<script src="js/utils.js?v=2026120909"></script>
-	<script src="js/import_whatsapp.js?v=2026120909"></script>
-	<script src="js/map.js?v=2026120909"></script>
-	<script src="js/report.js?v=2026120909"></script>
-	<script src="js/share.js?v=2026120909"></script>
-	<script src="js/private.js?v=2026120909"></script>
-	<script src="js/pwa.js?v=2026120909"></script>
-	<script src="js/app.js?v=2026120909"></script>
+	<script src="js/config.js?v=2026121404"></script>
+	<script src="js/i18n.js?v=2026121404"></script>
+	<script src="js/utils.js?v=2026121404"></script>
+	<script src="js/import_whatsapp.js?v=2026121404"></script>
+	<script src="js/map.js?v=2026121404"></script>
+	<script src="js/report.js?v=2026121404"></script>
+	<script src="js/share.js?v=2026121404"></script>
+	<script src="js/private.js?v=2026121404"></script>
+	<script src="js/pwa.js?v=2026121404"></script>
+	<script src="js/app.js?v=2026121404"></script>
 </body>
 </html>
