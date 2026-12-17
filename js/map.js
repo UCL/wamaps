@@ -357,7 +357,7 @@ function focusFeature(feature) {
 	if (!marker || !dataLayer.hasLayer(marker)) return;
 	const room = PhotoStrip.insets(true);
 	const size = map.getSize();
-	const zoom = Math.max(map.getZoom(), 18); // close enough to tell the point from its neighbours
+	const zoom = Math.max(map.getZoom(), 16); // the streets around the point stay in view
 	const top = 60;
 	const target = L.point(room.left + (size.x - room.left) / 2, top + (size.y - top - room.bottom) * 0.72);
 	const centre = map.unproject(map.project(marker.getLatLng(), zoom).subtract(target.subtract(size.divideBy(2))), zoom);
