@@ -55,20 +55,13 @@
 	showBrowserRecommendationIfNeeded();
 
 	/* ------------------------------------------------------------------
-	 * Splash loader (Loader.jsx: hidden after 1800 ms, then brand appears)
+	 * Splash loader: the two circles cover the page while its scripts are
+	 * fetched and run. This script is the last one, so the map is ready: the
+	 * splash goes at once (it used to stay for a fixed 1.8 s).
 	 * ---------------------------------------------------------------- */
-	// The green "Your map is loading" box waits for the splash to finish: a map
-	// that starts loading straight away (opened from a link, or a file shared to
-	// the app) must not show it on top of the splash.
-	let splashDone = false;
-	let loadingWanted = false;
-	setTimeout(() => {
-		loaderEl.style.display = "none";
-		brandEl.style.display = "flex";
-		map.invalidateSize();
-		splashDone = true;
-		if (loadingWanted) showLoadingMessage(true);
-	}, 1800);
+	loaderEl.style.display = "none";
+	brandEl.style.display = "flex";
+	map.invalidateSize();
 
 	/* ------------------------------------------------------------------
 	 * Online / offline indicator (main.js)
@@ -520,10 +513,7 @@
 		event.target.value = null; // Clear the input value
 	});
 
-	const showLoadingMessage = (visible) => {
-		loadingWanted = visible;
-		loadingMessageEl.style.display = visible && splashDone ? "flex" : "none";
-	};
+	const showLoadingMessage = (visible) => (loadingMessageEl.style.display = visible ? "flex" : "none");
 
 	async function loadFile(file) {
 		if (!file || !allowedExtensions.some((ext) => file.name.toLowerCase().endsWith(ext))) {
