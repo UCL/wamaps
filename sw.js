@@ -10,7 +10,7 @@
 //
 // Bump VERSION to throw away the old caches.
 
-const VERSION = "v14";
+const VERSION = "v15";
 const APP_CACHE = `wamaps-app-${VERSION}`;
 const CDN_CACHE = `wamaps-cdn-${VERSION}`;
 const TILE_CACHE = `wamaps-tiles-${VERSION}`;

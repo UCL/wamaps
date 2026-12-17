@@ -4318,11 +4318,11 @@ body {
 }
 
 #map #support-btn {
-    background-color: var(--pale-green);
+    background-color: #dcf3e0;
 }
 
 #map #support-btn:hover {
-    background-color: #dcf3e0;
+    background-color: var(--pale-green);
 }
 
 #report-view,
