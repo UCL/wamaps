@@ -2498,7 +2498,7 @@ body {
     font-weight: 700;
     line-height: 1.2;
     cursor: pointer;
-    transition: background-color 0.2s ease;
+    transition: background-color 0.2s ease, transform 0.2s ease;
 }
 
 .how-btn:hover,
@@ -3772,8 +3772,8 @@ body {
     font-weight: 400;
 }
 
-/* Markers: small circles. The one of the point last opened keeps its size and
-   turns the light green of its popup */
+/* Markers: small circles. The one of the point last opened is twice the size
+   and turns the light green of its popup */
 .whatsapp-marker-icon {
     display: flex;
     align-items: center;
@@ -3793,6 +3793,7 @@ body {
 
 .whatsapp-marker-icon.is-active .map-dot {
     background-color: #c5f4bb;
+    transform: scale(2); /* twice the size, border included, around its centre */
 }
 
 /* ----- Phone: a sheet at the bottom, the photos in a row ----- */

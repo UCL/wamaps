@@ -296,7 +296,7 @@ function renderData(dataset, fitBounds = true) {
 		});
 		marker.bindPopup(
 			() => buildPopup(feature, latlng, imgZip, marker),
-			{ offset: L.point(0, -2), minWidth: 230, maxWidth: 270, maxHeight: 460, className: pin ? "wa-popup map-pin-popup" : "wa-popup" }
+			{ offset: L.point(0, -8), minWidth: 230, maxWidth: 270, maxHeight: 460, className: pin ? "wa-popup map-pin-popup" : "wa-popup" }
 		);
 		marker.on("click", () => handleMarkerClick(feature, imgZip, marker));
 		marker.addTo(dataLayer);
