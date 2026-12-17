@@ -1,5 +1,5 @@
-// boot.js — runs first, in <head>, before the analytics script and everything
-// else. It is a file (not inline code) so the page's Content Security Policy
+// boot.js — runs first, in <head> (after js/config.js), before the analytics
+// script and everything else. It is a file (not inline code) so the page's Content Security Policy
 // can forbid inline scripts altogether.
 
 // 1. A private map link carries its key after "#" (js/private.js). Keep the
@@ -15,6 +15,21 @@
 	}
 	takeKey();
 	window.addEventListener("hashchange", takeKey);
+})();
+
+// 1b. A shared map link (?map=<id>): start fetching the encrypted map now,
+//     while the libraries and the rest of the app are still loading. Until now
+//     the request only left once everything else had run. js/private.js picks
+//     the answer up (PrivateShare.open); the key is not needed to fetch.
+(function () {
+	var id = new URLSearchParams(location.search).get("map") || "";
+	if (!/^[a-z2-7]{26}$/.test(id) || typeof SHARE_FILES_URL !== "string" || !window.fetch) return;
+	var promise = fetch(SHARE_FILES_URL + "/noTaskId/noMapTags/" + id + "-map").then(function (res) {
+		if (!res.ok) throw new Error("Storage responded " + res.status);
+		return res.arrayBuffer();
+	});
+	promise.catch(function () {}); // a failure is handled by private.js, which then asks again
+	window.WAMAPS_MAP_FETCH = { id: id, promise: promise };
 })();
 
 // 2. Plausible analytics (the script itself is loaded after this file). By

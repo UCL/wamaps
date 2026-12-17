@@ -53,28 +53,42 @@
 	}
 	</script>
 
-	<link rel="preconnect" href="https://api.mapbox.com" crossorigin />
+	<!-- These two run first, before anything else is fetched. js/boot.js takes the
+	     key of a private map link out of the address bar, tells the analytics to
+	     send only the page's path, and starts fetching a shared map (?map=<id>)
+	     straight away, while the rest of the page is still loading; it needs the
+	     storage address from js/config.js. -->
+	<script src="js/config.js?v=2026121715"></script>
+	<script src="js/boot.js?v=2026121715"></script>
 
-	<!-- Libraries from CDNs. "integrity" is the fingerprint of the exact file: the
+	<link rel="preconnect" href="https://api.mapbox.com" crossorigin />
+	<link rel="preconnect" href="https://d2r9z549in6xyk.cloudfront.net" crossorigin />
+	<!-- The Ubuntu font, fetched alongside the stylesheet (an @import inside the
+	     stylesheet only started once the stylesheet had arrived) -->
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ubuntu:ital,wght@0,300;0,400;0,500;0,700;1,300;1,400;1,500;1,700&display=swap" />
+
+	<!-- Libraries from CDNs. All scripts are "defer": they are fetched while the
+	     page is read and run in this order once it is, so the page shows without
+	     waiting for them. "integrity" is the fingerprint of the exact file: the
 	     browser refuses to run a file that does not match it. A new version of a
 	     library needs a new fingerprint (and its address in the policy above):
 	       curl -sL <url> | openssl dgst -sha384 -binary | openssl base64 -A -->
 	<!-- Leaflet -->
 	<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" />
-	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+	<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous" defer></script>
 	<!-- JSZip -->
-	<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous"></script>
+	<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" integrity="sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG" crossorigin="anonymous" defer></script>
 	<!-- html2canvas + jsPDF (PDF export of the report) -->
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js" integrity="sha384-ZZ1pncU3bQe8y31yfZdMFdSpttDoPmOZg2wguVK9almUodir1PghgT0eY7Mrty8H" crossorigin="anonymous" defer></script>
 	<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js" integrity="sha384-JcnsjUPPylna1s1fvi1u12X5qjY5OL56iySh75FdtrwhO/SWXgMjoVqcKyIIWOLk" crossorigin="anonymous" defer></script>
 
 	<!-- Privacy-friendly analytics by Plausible -->
-	<!-- js/boot.js runs first: it takes the key of a private map link out of the
-	     address bar and tells the analytics below to send only the page's path. -->
-	<script src="js/boot.js?v=2026121714"></script>
+	<!-- (js/boot.js, at the top of <head>, has already told it to send only the page's path) -->
 	<script async src="https://plausible.io/js/pa-QduxjHDqhSJD-xbl4uDZG.js"></script>
 
-	<link rel="stylesheet" href="css/style.css?v=2026121714" />
+	<link rel="stylesheet" href="css/style.css?v=2026121715" />
 	<style>
 		html, body {
 			background-color: #2D2C2C !important;
@@ -521,16 +535,15 @@
 
 	<!-- The ?v= number makes browsers fetch all files of one release together.
 	     Change it (here and on the stylesheet link) whenever a file changes. -->
-	<script src="js/config.js?v=2026121714"></script>
-	<script src="js/i18n.js?v=2026121714"></script>
-	<script src="js/utils.js?v=2026121714"></script>
-	<script src="js/import_whatsapp.js?v=2026121714"></script>
-	<script src="js/map.js?v=2026121714"></script>
-	<script src="js/report.js?v=2026121714"></script>
-	<script src="js/photos.js?v=2026121714"></script>
-	<script src="js/share.js?v=2026121714"></script>
-	<script src="js/private.js?v=2026121714"></script>
-	<script src="js/pwa.js?v=2026121714"></script>
-	<script src="js/app.js?v=2026121714"></script>
+	<script src="js/i18n.js?v=2026121715" defer></script>
+	<script src="js/utils.js?v=2026121715" defer></script>
+	<script src="js/import_whatsapp.js?v=2026121715" defer></script>
+	<script src="js/map.js?v=2026121715" defer></script>
+	<script src="js/report.js?v=2026121715" defer></script>
+	<script src="js/photos.js?v=2026121715" defer></script>
+	<script src="js/share.js?v=2026121715" defer></script>
+	<script src="js/private.js?v=2026121715" defer></script>
+	<script src="js/pwa.js?v=2026121715" defer></script>
+	<script src="js/app.js?v=2026121715" defer></script>
 </body>
 </html>

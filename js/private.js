@@ -216,13 +216,27 @@ const PrivateShare = (() => {
 		};
 	}
 
+	// The encrypted map. js/boot.js started fetching it when the page opened
+	// (WAMAPS_MAP_FETCH); that answer is used once. If it failed, or for another
+	// try, the file is asked for here, with the retries and the error codes.
+	async function mapFile(mapId) {
+		const early = window.WAMAPS_MAP_FETCH;
+		window.WAMAPS_MAP_FETCH = null;
+		if (early && early.id === mapId) {
+			try {
+				return await early.promise;
+			} catch (err) {}
+		}
+		return getFile(mapId, "map");
+	}
+
 	// Opens a shared map with its key (or a pasted text that holds it). Resolves to { data, imgZip, name };
 	// throws an Error whose .code is "nokey" (no key in the text), "wrongkey",
 	// "missing" (the map is not in the storage) or "network".
 	async function open(mapId, pastedText) {
 		const candidates = keysIn(pastedText);
 		if (candidates.length === 0) throw fail("nokey");
-		const sealed = await getFile(mapId, "map");
+		const sealed = await mapFile(mapId);
 		for (const keyText of candidates) {
 			let key, plain;
 			try {
