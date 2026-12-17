@@ -4400,3 +4400,17 @@ body {
 .share-panel__status {
     color: #54656f;
 }
+
+/* ===== With a map on screen, "Create", "Share" and "Support" sit clear of the
+   map's attribution line and scale ===== */
+#map-actions-container .map-actions__buttons.has-map,
+#map:has(.map-actions__buttons.has-map) #support-btn {
+    bottom: 1.9rem;
+}
+
+@media (max-width: 768px) {
+    #map.photos-on #map-actions-container .map-actions__buttons.has-map,
+    #map.photos-on:has(.map-actions__buttons.has-map) #support-btn {
+        bottom: calc(var(--photos-h, 0px) + 1.6rem);
+    }
+}
