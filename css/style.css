@@ -3332,14 +3332,7 @@ body {
 
 
 /* ===== Map pins: points the sender placed by hand on the map (js/import_whatsapp.js) ===== */
-.map-pin-marker {
-    display: block;
-    width: 22px;
-    height: 22px;
-    margin: 6px 0 0 4px;
-    box-sizing: border-box;
-    border: 2px solid #1d1d1d;
-    border-radius: 50%;
+.map-dot.map-pin-marker {
     background-color: #ffd60a;
 }
 
@@ -3779,17 +3772,27 @@ body {
     font-weight: 400;
 }
 
-/* The marker of the point last opened is drawn larger */
-.whatsapp-marker-icon img,
-.whatsapp-marker-icon .map-pin-marker {
-    transition: transform 0.2s ease, filter 0.2s ease;
-    transform-origin: 50% 100%;
+/* Markers: small circles. The one of the point last opened keeps its size and
+   turns the light green of its popup */
+.whatsapp-marker-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
 }
 
-.whatsapp-marker-icon.is-active img,
-.whatsapp-marker-icon.is-active .map-pin-marker {
-    transform: scale(1.7);
-    filter: drop-shadow(0 0 4px #c5f4bb) drop-shadow(0 0 10px #c5f4bb) drop-shadow(0 0 18px rgba(197, 244, 187, 0.85)); /* the light green of the selected message */
+.map-dot {
+    display: block;
+    width: 16px;
+    height: 16px;
+    box-sizing: border-box;
+    border: 2px solid #111;
+    border-radius: 50%;
+    background-color: #25D365;
+    transition: background-color 0.2s ease;
+}
+
+.whatsapp-marker-icon.is-active .map-dot {
+    background-color: #c5f4bb;
 }
 
 /* ----- Phone: a sheet at the bottom, the photos in a row ----- */

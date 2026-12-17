@@ -158,26 +158,21 @@ function toggleBasemap() {
 /************************************************************************************************
  * Display Data (port of MapDataLayer)
  ***********************************************************************************************/
+// A small circle drawn in CSS (.map-dot), so the selected one can change colour
 const WhatsAppMarkerIcon = L.divIcon({
-	html: `
-  <img
-    src="images/WAMapsMarker.png"
-    alt="WAMaps Marker"
-    style="width: 35px; height: 35px;"
-  />
-`,
+	html: '<span class="map-dot"></span>',
 	className: "whatsapp-marker-icon",
-	iconSize: [30, 30],
-	iconAnchor: [15, 30],
+	iconSize: [26, 26], // larger than the circle: easier to tap
+	iconAnchor: [13, 13],
 });
 
 // A point the sender placed by moving the pin on the map (properties.locationType
 // "pin", set by import_whatsapp.js): a yellow marker and a yellow popup
 const MapPinMarkerIcon = L.divIcon({
-	html: '<span class="map-pin-marker"></span>',
+	html: '<span class="map-dot map-pin-marker"></span>',
 	className: "whatsapp-marker-icon whatsapp-marker-icon--pin",
-	iconSize: [30, 30],
-	iconAnchor: [15, 30],
+	iconSize: [26, 26],
+	iconAnchor: [13, 13],
 });
 const isMapPin = (feature) => feature.properties && feature.properties.locationType === "pin";
 
@@ -212,7 +207,7 @@ let currentData = null; // { data, imgZip }
 let hasInitiallyFitBounds = false;
 let onDataChanged = null; // callback so app.js can keep the download in sync
 const markerOf = new WeakMap(); // feature -> its marker
-let activeMarker = null; // the marker of the point last opened: drawn larger
+let activeMarker = null; // the marker of the point last opened: drawn in light green
 
 function el(tag, className, text) {
 	const node = document.createElement(tag);
@@ -301,7 +296,7 @@ function renderData(dataset, fitBounds = true) {
 		});
 		marker.bindPopup(
 			() => buildPopup(feature, latlng, imgZip, marker),
-			{ offset: L.point(2, -34), minWidth: 230, maxWidth: 270, maxHeight: 460, className: pin ? "wa-popup map-pin-popup" : "wa-popup" }
+			{ offset: L.point(0, -2), minWidth: 230, maxWidth: 270, maxHeight: 460, className: pin ? "wa-popup map-pin-popup" : "wa-popup" }
 		);
 		marker.on("click", () => handleMarkerClick(feature, imgZip, marker));
 		marker.addTo(dataLayer);
