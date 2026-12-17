@@ -350,15 +350,29 @@
 		uploading = true;
 		refreshShareButtons();
 		refreshNamesSwitches();
+		// The bar shows and starts to move at once, and creeps forward between two
+		// files (never more than 15 points past what is really done): preparing
+		// the map and a slow first photo no longer look like nothing is happening.
+		let real = 0;
+		let shown = 2;
+		const showProgress = () => setShareStatus(t("Encrypting your map… {percent}%", { percent: shown }), shown);
+		showProgress();
+		const creep = setInterval(() => {
+			if (shown >= Math.min(95, real + 15)) return;
+			shown++;
+			showProgress();
+		}, 250);
 		try {
 			const dataset = currentDataset;
 			const anonymised = namesAnonymised;
 			const name = WAReport.nameOf(currentData, WAReport.pointsOf(currentData));
 			const shared = shareData(); // what is encrypted has the names the switch says
 			const { url } = await PrivateShare.upload(shared.data, shared.imgZip, name, (done, total) => {
-				const percent = Math.round((done / total) * 100);
-				setShareStatus(t("Encrypting your map… {percent}%", { percent }), percent);
+				real = Math.round((done / total) * 100);
+				shown = Math.max(shown, real);
+				showProgress();
 			});
+			clearInterval(creep); // before the "ready" text below
 			linkShare = { dataset, anonymised, url };
 			track("Map link generated");
 			setShareStatus(linkIsCurrent() ? t("Your link is ready.") : ""); // not when another map was imported meanwhile
@@ -366,6 +380,7 @@
 			console.error("Error sharing the map:", err);
 			setShareStatus(t("The map could not be encrypted and uploaded. Check your connection and try again."));
 		} finally {
+			clearInterval(creep);
 			uploading = false;
 			refreshShareButtons();
 			refreshNamesSwitches();

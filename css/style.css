@@ -3199,7 +3199,7 @@ body {
 /* The download buttons ("Download ZIP / GeoJSON / CSV", "Download PDF"): white, dark grey text, no border */
 #share-downloads .report-toolbar__btn,
 #report-download-pdf {
-    border: none;
+    border: 1.5px solid #3a3a3a; /* a dark grey line around them */
     background-color: #ffffff;
     color: #3a3a3a;
 }
@@ -4300,4 +4300,103 @@ body {
 
 .map-toast[hidden] {
     display: none;
+}
+
+
+/* ===== Very light green: the splash screen, the "Support" button, and the
+   report and "Share map" screens ===== */
+:root {
+    --pale-green: #edf9ef;
+}
+
+#loader {
+    background-color: var(--pale-green);
+}
+
+#map #support-btn {
+    background-color: var(--pale-green);
+}
+
+#map #support-btn:hover {
+    background-color: #dcf3e0;
+}
+
+#report-view,
+#share-view,
+.report-toolbar {
+    background-color: var(--pale-green);
+}
+
+.report-toolbar {
+    border-bottom-color: #cfe6d3;
+}
+
+/* On the pale green, the texts of the report and "Share map" screens are dark
+   (the report's own white page keeps its colours) */
+.report-section,
+.format-chooser,
+.share-row__status,
+.names-switch,
+.share-link,
+.share-link__copy {
+    color: #2d2c2c;
+}
+
+.report-toolbar__title,
+.report-section__title {
+    color: #0f7a3d;
+}
+
+.report-toolbar__btn {
+    border-color: #9db8a3;
+    color: #2d2c2c;
+}
+
+.report-toolbar__btn--primary {
+    border-color: var(--wa-green);
+}
+
+#report-customise-btn {
+    border-color: #0f7a3d;
+    color: #0f7a3d;
+}
+
+.names-switch__hint,
+.view-disclaimer,
+.share-slide figcaption {
+    color: #54656f;
+}
+
+.view-trademark {
+    color: #667781;
+}
+
+.share-step__num {
+    border-color: #9db8a3;
+    color: #667781;
+}
+
+.share-step.is-active .share-step__num {
+    border-color: #0f7a3d;
+    color: #0f7a3d;
+}
+
+/* the link, once generated: a white box */
+.share-link {
+    background-color: #ffffff;
+    box-shadow: 0 0 0 1px #cfe6d3;
+}
+
+.share-link__copy:hover,
+.share-link__copy:focus-visible {
+    background-color: #edf1ee;
+}
+
+.share-panel__tip,
+.share-panel__busy {
+    color: #54656f;
+}
+
+.share-panel__status {
+    color: #54656f;
 }

@@ -90,11 +90,12 @@ function attachImageDownloadHandlers(img, filename) {
 /************************************************************************************************
  *   Basemaps (TileLayers)
  ************************************************************************************************/
-// Basemaps cycled by the layers button: dark -> satellite -> streets -> dark
+// Basemaps cycled by the layers button: streets (the light map the app opens
+// with) -> satellite -> dark -> streets
 const BASEMAPS = [
-	{ style: "dark-v11", label: "dark map" },
-	{ style: "satellite-streets-v12", label: "satellite view" },
 	{ style: "streets-v12", label: "street map" },
+	{ style: "satellite-streets-v12", label: "satellite view" },
+	{ style: "dark-v11", label: "dark map" },
 ];
 
 // The deepest zoom the basemaps have tiles for. The map stops there too: one
